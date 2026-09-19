@@ -21,6 +21,7 @@ See [docs/vision.md](docs/vision.md) and [examples/invitation-flow.sg](examples/
 - [Language-neutral IR types](src/ir.ts) and deterministic `serializeModel`
 - [Complete invitation IR](examples/invitation-flow.ir.json), including a branching flow
 - `parseModel` for `.sg` files with cross-file resolution and source-located diagnostics
+- `discoverTypeScript` for a separate, deterministic TypeScript implementation graph
 
 The caller supplies the complete set of `.sg` files and repository-relative paths.
 The parser does not read files or discover imports:
@@ -42,6 +43,38 @@ if (!result.ok) {
 Diagnostics also have stable `code`, `offending`, and `location` fields for tooling.
 An invalid model has no returned IR. The parser validates model consistency; it
 does not compare declarations with implementation code.
+
+## TypeScript discovery
+
+Pass a project root with a `tsconfig.json` (or provide the configuration path
+relative to that root). The TypeScript compiler resolves imports, exports, types,
+heritage, and direct calls:
+
+```ts
+import { discoverTypeScript } from "sw-arch-dsl";
+
+const result = discoverTypeScript("/path/to/repository", "tsconfig.json");
+if (result.ok) {
+  console.log(JSON.stringify(result.graph, null, 2));
+} else {
+  console.error(result.diagnostics);
+}
+```
+
+The implementation graph is separate from the authored `ArchitectureModel`.
+Its IDs use repository-relative source paths and lexical symbol names; renaming
+a symbol changes its discovered ID but never changes a model `@id`. File moves
+change discovered IDs. Symbol ranges use the same one-based line/column and
+zero-based UTF-16 offset convention as the model. Only project source files are
+nodes; external package imports retain their specifier without a target node.
+The graph records module imports, containment, inheritance, interface
+implementation, and statically resolved direct calls. It does not establish
+runtime behavior or claim that an authored model is verified.
+
+Discovery returns diagnostics without a graph if TypeScript reports compilation
+errors. Calls inside nested functions, dynamic calls, computed properties, and
+constructors are outside the initial call graph. See
+[the discovery contract](docs/discovery-v0.md) for identity and coverage details.
 
 ## Development
 

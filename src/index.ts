@@ -5,3 +5,8 @@ export { serializeModel } from "./serialize.js";
 export type { SerializeOptions } from "./serialize.js";
 export { parseModel, formatDiagnostic } from "./parser.js";
 export type { ModelFile, Diagnostic, ParseResult } from "./parser.js";
+export { discoverTypeScript, IMPLEMENTATION_GRAPH_VERSION } from "./discovery.js";
+export type {
+  DiscoveryResult, DiscoveryDiagnostic, ImplementationGraph, ImplementationSymbol,
+  ImplementationEdge, ImplementationImport, ImplementationLocation, Signature, Parameter,
+} from "./discovery.js";

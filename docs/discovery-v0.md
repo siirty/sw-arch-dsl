@@ -1,0 +1,51 @@
+# TypeScript implementation discovery v0
+
+The `discoverTypeScript(projectRoot, tsconfig?)` adapter analyzes one TypeScript
+compiler project and returns an `ImplementationGraph`. It is independent of the
+authored `ArchitectureModel`: an observed edge is evidence of a statically
+resolved source relationship, not proof of a behavior contract.
+
+## Nodes and identity
+
+The graph contains a node per source module and per supported declaration:
+function, class, method, interface, enum, and type alias. Declaration nodes
+include source file, range, lexical symbol segments, export status, and callable
+signatures. Export status includes exports obtained through an ES module
+re-export. Public methods of exported classes/interfaces count as exported.
+Overload declarations share a symbol ID and retain their overload signatures;
+the implementation declaration supplies the range when available.
+
+IDs have the form `ts:<encoded-repository-path>#<encoded-symbol-segments>`.
+Segments are separated by `/`; the empty segment list identifies the file's
+module node. Encoding uses `encodeURIComponent`. Source offsets and signature
+types do not enter the ID. A symbol rename or file move changes the discovered
+ID; a change to a body, signature, or line number does not. Authored model IDs
+have separate stability rules.
+
+Ranges contain the full declaration or call expression and follow the model's
+one-based line/column, zero-based UTF-16 offset, exclusive-end convention.
+Arrays of symbols, edges, and imports are sorted; their JSON output is
+deterministic for fixed inputs, TypeScript version, and compiler configuration.
+
+## Relationships
+
+- `contains` links each supported declaration to its containing class,
+  interface, or source module.
+- `extends` and `implements` link heritage clauses to locally discovered
+  declarations when the TypeScript checker can resolve them.
+- `calls` links a function/method containing a direct call to a locally
+  discovered function/method, with a call-site range. Multiple call sites
+  remain distinct. Overload calls resolve through the selected signature.
+- `imports` is a separate list with its module specifier and import span.
+  Resolved project imports include a destination module ID; external imports
+  retain their specifier without a target ID.
+
+Calls nested inside other functions are excluded from the enclosing function's
+edges. Dynamic calls, computed property access, constructors, framework
+conventions, and runtime observations are outside v0. Absence of a call edge
+cannot establish that a runtime interaction is impossible.
+
+The input configuration and TypeScript diagnostics are returned as structured
+discovery errors. On compilation errors no graph is returned, to avoid treating
+partial analysis as a complete discovered implementation. Comparing this graph
+to the model and reporting architectural drift belongs to issue #4.
