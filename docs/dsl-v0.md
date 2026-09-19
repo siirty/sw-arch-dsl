@@ -1,9 +1,9 @@
 # DSL and normalized IR v0
 
-Status: the language proposal and IR contract for issue #1. The types and canonical
-serializer are implemented. Parsing, name resolution, and semantic diagnostics
-are the work of #2; source discovery/checking, flow execution, and verification
-engines are subsequent issues. This document defines their input contract.
+Status: the language proposal and IR contract for issue #1. The types, canonical
+serializer, parser, name resolution, and semantic diagnostics are implemented.
+Source discovery/checking, flow execution, and verification engines are subsequent
+issues. This document defines their input contract.
 
 ## 1. Model boundary
 
@@ -298,5 +298,7 @@ their distinct representations.
 | Parser-facing location metadata | `ModelLocation` and example method span |
 | Deterministic JSON | Serializer, committed JSON, permutation/order tests |
 
-The tests compare the manual IR with its JSON and check its references and
-behavioral order. They do not claim `.sg` parsing or model/code conformance.
+The parser tests compare both `.sg` files with the manual IR while ignoring
+locations in that comparison, then check locations separately. They also cover
+cross-file resolution, deterministic output, and representative semantic failures.
+They do not claim model/code conformance.
