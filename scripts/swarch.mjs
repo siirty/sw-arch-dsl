@@ -3,9 +3,12 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
 import { checkConformance, discoverTypeScript, parseModel } from "../dist/src/index.js";
 
-const usage = "Usage: swarch check [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--unmodeled off|warning|error] [--cross-boundary off|warning|error] [--format text|json]";
+const usage = "Usage: swarch check [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--unmodeled off|warning|error] [--cross-boundary off|warning|error] [--format text|json] | swarch diff --base REV --head REV [--project DIR] [--model FILE_OR_DIR]";
 const args = process.argv.slice(2);
-if (args[0] === "view") {
+if (args[0] === "diff") {
+  const { runDiff } = await import("./diff.mjs");
+  await runDiff(args.slice(1));
+} else if (args[0] === "view") {
   const { serveViewer } = await import("./view.mjs");
   try { await serveViewer(args.slice(1)); }
   catch (error) { console.error(`view.input: ${error}`); process.exitCode = 2; }
