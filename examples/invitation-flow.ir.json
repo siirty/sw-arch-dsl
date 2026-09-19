@@ -1,0 +1,281 @@
+{
+  "entities": [
+    {
+      "contracts": [
+        {
+          "id": "stored-token-hashed",
+          "kind": "postcondition",
+          "statement": "Stored invitation tokens are hashed.",
+          "verification": {
+            "expression": "stored_token_is_hashed",
+            "kind": "test",
+            "language": "invitation-checks/v0"
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "because": "A database leak must not expose redeemable invitation tokens.",
+          "id": "hash-tokens",
+          "title": "Store invitation tokens hashed"
+        }
+      ],
+      "id": "create-invitation",
+      "inputs": [
+        {
+          "id": "create-trip-id",
+          "name": "tripId",
+          "type": {
+            "entity": "trip-id",
+            "kind": "entity"
+          }
+        },
+        {
+          "id": "create-email",
+          "name": "email",
+          "type": {
+            "entity": "email",
+            "kind": "entity"
+          }
+        }
+      ],
+      "kind": "method",
+      "location": {
+        "end": {
+          "column": 6,
+          "line": 35,
+          "offset": 1145
+        },
+        "file": "examples/invitation-flow.sg",
+        "start": {
+          "column": 5,
+          "line": 18,
+          "offset": 517
+        }
+      },
+      "name": "create",
+      "outputs": [
+        {
+          "id": "created-invitation",
+          "type": {
+            "entity": "invitation",
+            "kind": "entity"
+          }
+        }
+      ],
+      "source": {
+        "path": "src/invitations",
+        "symbol": [
+          "InvitationService",
+          "create"
+        ]
+      }
+    },
+    {
+      "contracts": [],
+      "decisions": [],
+      "id": "email",
+      "inputs": [],
+      "kind": "type",
+      "name": "Email",
+      "outputs": []
+    },
+    {
+      "contracts": [],
+      "decisions": [],
+      "documentation": "Delivers transactional email outside the application boundary.",
+      "id": "email-provider",
+      "inputs": [],
+      "kind": "external",
+      "name": "EmailProvider",
+      "outputs": []
+    },
+    {
+      "contracts": [],
+      "decisions": [],
+      "id": "invitation",
+      "inputs": [],
+      "kind": "type",
+      "name": "Invitation",
+      "outputs": []
+    },
+    {
+      "contracts": [],
+      "decisions": [],
+      "id": "invitation-repository",
+      "inputs": [],
+      "kind": "class",
+      "name": "InvitationRepository",
+      "outputs": []
+    },
+    {
+      "contracts": [],
+      "decisions": [],
+      "documentation": "Coordinates invitation creation and acceptance.\nInvitations are kept separate from trip membership because an invitation\ncan exist before the invitee becomes a member.",
+      "id": "invitation-service",
+      "inputs": [],
+      "kind": "class",
+      "name": "InvitationService",
+      "outputs": [],
+      "source": {
+        "path": "src/invitations",
+        "symbol": [
+          "InvitationService"
+        ]
+      }
+    },
+    {
+      "contracts": [],
+      "decisions": [],
+      "id": "invitations",
+      "inputs": [],
+      "kind": "module",
+      "name": "Invitations",
+      "outputs": [],
+      "source": {
+        "path": "src/invitations",
+        "symbol": []
+      }
+    },
+    {
+      "contracts": [],
+      "decisions": [],
+      "id": "mail-send-invitation",
+      "inputs": [],
+      "kind": "method",
+      "name": "sendInvitation",
+      "outputs": []
+    },
+    {
+      "contracts": [],
+      "decisions": [],
+      "id": "mail-service",
+      "inputs": [],
+      "kind": "class",
+      "name": "MailService",
+      "outputs": []
+    },
+    {
+      "contracts": [],
+      "decisions": [],
+      "id": "trip-id",
+      "inputs": [],
+      "kind": "type",
+      "name": "TripId",
+      "outputs": []
+    }
+  ],
+  "flows": [
+    {
+      "actors": [
+        {
+          "id": "owner",
+          "name": "Owner"
+        }
+      ],
+      "id": "invite-new-user",
+      "name": "invite_new_user",
+      "steps": [
+        {
+          "id": "owner-start",
+          "kind": "visit",
+          "target": {
+            "actor": "owner",
+            "kind": "actor"
+          }
+        },
+        {
+          "id": "create-step",
+          "kind": "visit",
+          "target": {
+            "entity": "create-invitation",
+            "kind": "entity"
+          }
+        },
+        {
+          "id": "store-step",
+          "kind": "visit",
+          "target": {
+            "entity": "invitation-repository",
+            "kind": "entity"
+          }
+        },
+        {
+          "condition": "The invitee has no account.",
+          "id": "new-user-branch",
+          "kind": "branch",
+          "name": "new_user",
+          "steps": [
+            {
+              "id": "mail-step",
+              "kind": "visit",
+              "target": {
+                "entity": "mail-service",
+                "kind": "entity"
+              }
+            },
+            {
+              "id": "provider-step",
+              "kind": "visit",
+              "target": {
+                "entity": "email-provider",
+                "kind": "entity"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "invitation-service",
+      "id": "contains:create-invitation",
+      "kind": "contains",
+      "to": "create-invitation"
+    },
+    {
+      "from": "invitations",
+      "id": "contains:invitation-repository",
+      "kind": "contains",
+      "to": "invitation-repository"
+    },
+    {
+      "from": "invitations",
+      "id": "contains:invitation-service",
+      "kind": "contains",
+      "to": "invitation-service"
+    },
+    {
+      "from": "mail-service",
+      "id": "contains:mail-send-invitation",
+      "kind": "contains",
+      "to": "mail-send-invitation"
+    },
+    {
+      "from": "invitations",
+      "id": "contains:mail-service",
+      "kind": "contains",
+      "to": "mail-service"
+    },
+    {
+      "from": "mail-service",
+      "id": "email-provider-dependency",
+      "kind": "depends_on",
+      "to": "email-provider"
+    },
+    {
+      "from": "create-invitation",
+      "id": "send-invitation",
+      "kind": "calls",
+      "to": "mail-send-invitation"
+    },
+    {
+      "from": "create-invitation",
+      "id": "store-invitation",
+      "kind": "writes",
+      "to": "invitation-repository"
+    }
+  ],
+  "schemaVersion": "0"
+}

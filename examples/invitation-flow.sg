@@ -1,12 +1,13 @@
-external EmailProvider {
+// Load together with invitation-types.sg.
+external EmailProvider @email-provider {
   doc "Delivers transactional email outside the application boundary."
 }
 
-module Invitations {
-  source "src/invitations"
+module Invitations @invitations {
+  source path "src/invitations"
 
-  class InvitationService {
-    source "InvitationService"
+  class InvitationService @invitation-service {
+    source symbol "InvitationService"
 
     doc """
     Coordinates invitation creation and acceptance.
@@ -14,37 +15,43 @@ module Invitations {
     can exist before the invitee becomes a member.
     """
 
-    function create {
-      source "create"
+    function create @create-invitation {
+      source symbol "create"
 
-      input tripId: TripId
-      input email: Email
-      output Invitation
+      input tripId @create-trip-id: TripId
+      input email @create-email: Email
+      output @created-invitation: Invitation
 
-      writes InvitationRepository
-      calls MailService.sendInvitation
+      writes InvitationRepository @store-invitation
+      calls MailService.sendInvitation @send-invitation
 
-      decision "Store invitation tokens hashed" {
+      decision @hash-tokens "Store invitation tokens hashed" {
         because "A database leak must not expose redeemable invitation tokens."
+      }
+
+      contract postcondition @stored-token-hashed "Stored invitation tokens are hashed." {
+        verify test "invitation-checks/v0" "stored_token_is_hashed"
       }
     }
   }
 
-  class InvitationRepository
-  class MailService
+  class InvitationRepository @invitation-repository
+  class MailService @mail-service {
+    function sendInvitation @mail-send-invitation
+  }
 }
 
-Invitations.MailService -> EmailProvider : depends_on
+Invitations.MailService -> EmailProvider : depends_on @email-provider-dependency
 
-flow invite_new_user {
-  actor Owner
+flow invite_new_user @invite-new-user {
+  actor Owner @owner
 
-  Owner
-    -> Invitations.InvitationService.create
-    -> Invitations.InvitationRepository
+  step @owner-start Owner
+  step @create-step Invitations.InvitationService.create
+  step @store-step Invitations.InvitationRepository
 
-  branch new_user {
-    -> Invitations.MailService
-    -> EmailProvider
+  branch new_user @new-user-branch when "The invitee has no account." {
+    step @mail-step Invitations.MailService
+    step @provider-step EmailProvider
   }
 }

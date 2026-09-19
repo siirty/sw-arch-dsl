@@ -1,0 +1,4 @@
+// These names are visible throughout the model set, regardless of file order.
+type TripId @trip-id
+type Email @email
+type Invitation @invitation
