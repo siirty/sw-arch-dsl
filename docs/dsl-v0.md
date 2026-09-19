@@ -1,9 +1,8 @@
 # DSL and normalized IR v0
 
-Status: the language proposal and IR contract for issue #1. The types, canonical
-serializer, parser, name resolution, and semantic diagnostics are implemented.
-Source discovery/checking, flow execution, and verification engines are subsequent
-issues. This document defines their input contract.
+Status: the v0 language and IR contract. Types, canonical serialization, parsing,
+TypeScript discovery, and initial conformance checks are implemented. Flow
+execution and contract verification are future work.
 
 ## 1. Model boundary
 
@@ -69,11 +68,11 @@ and `//` line comments separate tokens but have no semantic value. Line breaks
 are not statement delimiters. Keywords are reserved and case sensitive.
 
 ```ebnf
-model          = { entity | edge | flow } ;
+model          = { entity | edge | forbidden_edge | flow } ;
 entity         = entity_kind, name, id, [ "{", { entity_item }, "}" ] ;
 entity_kind    = "external" | "module" | "class" | "interface"
                | "function" | "method" | "enum" | "type" ;
-entity_item    = entity | doc | source | input | output | local_edge
+entity_item    = entity | doc | source | input | output | local_edge | local_forbid
                | decision | contract ;
 doc            = "doc", string ;
 doc_block      = "{", doc, "}" ;
@@ -86,6 +85,8 @@ builtin        = "boolean" | "string" | "integer" | "number" | "bytes"
                | "void" | "unknown" ;
 edge           = reference, "->", reference, ":", relation_kind, id, [ doc_block ] ;
 local_edge     = relation_kind, reference, id, [ doc_block ] ;
+forbidden_edge = "forbid", reference, "->", reference, ":", relation_kind, id, [ doc_block ] ;
+local_forbid   = "forbid", relation_kind, reference, id, [ doc_block ] ;
 relation_kind  = "implements" | "depends_on" | "calls" | "reads"
                | "writes" | "uses" | "returns" ;
 decision       = "decision", id, string, "{", "because", string, "}" ;
@@ -114,7 +115,7 @@ Lexical forms:
   with no escape processing. Remove the opening/closing delimiter lines, normalize
   CRLF to LF, remove the longest common indentation prefix of nonblank content
   lines, and join the content lines with LF. Blank lines become empty strings.
-  The delimiters add no leading or trailing LF. A literal `"""` within its content
+The delimiters add no leading or trailing LF. A literal `"""` within its content
   is not supported; use an escaped normal string in that case.
 
 The longest string delimiter wins (`"""` before `"`). No interpolation or executable
@@ -143,6 +144,11 @@ A local relationship uses its enclosing entity as `from` and resolves the target
 normally. Root edges specify both endpoints. Both forms lower to the same
 `Relationship`; their IDs are explicit and retained if endpoints or kinds change.
 Multiple edges with the same endpoints/kind are permitted if their IDs differ.
+Top-level `forbid A -> B : calls @id` and local `forbid calls B @id` use
+the same reference and ID rules as positive edges. They are stored separately as
+`forbiddenRelationships`, so they do not assert a graph edge. The parser checks
+endpoint validity, and a language adapter decides which prohibitions it can
+actually verify. The optional array is absent from models with no prohibitions.
 
 | Kind | Declared meaning |
 | --- | --- |
@@ -258,6 +264,7 @@ Those are the preconditions established by the future validator.
   integer-index keys numerically, other string keys in UTF-16 lexical order.
 - Sort entities, relationships, flows, each entity's decisions/contracts, and
   each flow's actors by ID using UTF-16 lexical comparison (not the host locale).
+  Sort forbidden relationships by ID when present.
 - Preserve input/output order, symbol segment order, and flow step/branch order
   at every nesting depth. Reordering these changes meaning.
 - Required arrays are always present, including when empty. Optional properties

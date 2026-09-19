@@ -1,7 +1,7 @@
 import {
   IR_VERSION, type Actor, type ArchitectureModel, type Branch, type BuiltinType, type Contract,
   type Decision, type Entity, type EntityKind, type Flow, type FlowStep,
-  type Input, type ModelLocation, type Output, type Position, type Relationship,
+  type ForbiddenRelationship, type Input, type ModelLocation, type Output, type Position, type Relationship,
   type RelationshipKind, type SourceMapping, type TypeReference, type Visit,
 } from "./ir.js";
 
@@ -22,7 +22,7 @@ interface Ref { token: Token; text: string; byId: boolean; absolute: boolean }
 interface TypeAST { token: Token; ref?: Ref; builtin?: string }
 interface FieldAST { token: Token; end: Token; id: Token; name?: Token | undefined; type: TypeAST; doc?: string }
 interface SourceAST { token: Token; mode: "path" | "symbol"; path?: string; symbol?: string | undefined }
-interface EdgeAST { token: Token; end: Token; id: Token; kind: string; from?: Ref | undefined; to: Ref; parent?: EntityAST | undefined; doc?: string }
+interface EdgeAST { token: Token; end: Token; id: Token; kind: string; forbidden?: boolean; from?: Ref | undefined; to: Ref; parent?: EntityAST | undefined; doc?: string }
 interface DecisionAST { token: Token; end: Token; id: Token; title: string; because: string }
 interface ContractAST { token: Token; end: Token; id: Token; kind: Contract["kind"]; statement: string; verification: Contract["verification"] }
 interface EntityAST {
@@ -44,6 +44,7 @@ const reserved = new Set([
   "contains", "doc", "source", "path", "symbol", "input", "output", "decision",
   "contract", "because", "verify", "documentation", "static", "test", "runtime",
   "flow", "actor", "step", "branch", "when",
+  "forbid",
 ]);
 
 function location(start: Token, end: Token = start): ModelLocation {
@@ -192,17 +193,21 @@ class SyntaxParser {
     }
     this.expect("symbol"); return { token, mode: "symbol", symbol: this.string() };
   }
-  private edge(parent?: EntityAST): EdgeAST {
-    const token = this.current;
+  private edge(parent?: EntityAST, forbidden = false): EdgeAST {
+    const token = forbidden ? this.expect("forbid") : this.current;
     let from: Ref | undefined;
     if (!parent) { from = this.ref(); this.expect("->"); }
-    const to = this.ref();
-    if (!parent) this.expect(":");
-    const kindToken = parent ? token : this.current;
-    const kind = parent ? this.take().value : this.kind("word").value;
+    let to: Ref;
+    let kindToken: Token;
+    let kind: string;
+    if (parent) {
+      kindToken = this.current; kind = this.kind("word").value; to = this.ref();
+    } else {
+      to = this.ref(); this.expect(":"); kindToken = this.current; kind = this.kind("word").value;
+    }
     if (!relationKinds.has(kind)) fault("syntax.relationship_kind", `Unknown relationship kind '${kind}'.`, kindToken);
     const id = this.id(); const doc = this.docBlock();
-    return { token, end: this.previous, id, kind, from, to, parent, ...(doc === undefined ? {} : { doc }) };
+    return { token, end: this.previous, id, kind, from, to, parent, ...(forbidden ? { forbidden } : {}), ...(doc === undefined ? {} : { doc }) };
   }
   private decision(): DecisionAST {
     const token = this.take(), id = this.id(), title = this.string();
@@ -237,6 +242,7 @@ class SyntaxParser {
       else if (this.is("output")) entity.outputs.push(this.field(true));
       else if (this.is("decision")) entity.decisions.push(this.decision());
       else if (this.is("contract")) entity.contracts.push(this.contract());
+      else if (this.is("forbid")) entity.edges.push(this.edge(entity, true));
       else if (relationKinds.has(this.current.value)) {
         const kind = this.take(); const to = this.ref(), id = this.id(), doc = this.docBlock();
         entity.edges.push({ token: kind, end: this.previous, kind: kind.value, id, to, parent: entity, ...(doc === undefined ? {} : { doc }) });
@@ -282,6 +288,7 @@ class SyntaxParser {
     while (this.current.kind !== "eof") {
       if (entityKinds.has(this.current.value as EntityKind)) result.entities.push(this.entity());
       else if (this.is("flow")) result.flows.push(this.flow());
+      else if (this.is("forbid")) result.edges.push(this.edge(undefined, true));
       else if (this.current.kind === "word" || this.current.kind === "id" || this.is("::")) result.edges.push(this.edge());
       else fault("syntax.top_level", `Unexpected top-level construct '${this.current.text}'.`, this.current);
     }
@@ -455,6 +462,7 @@ export function parseModel(files: readonly ModelFile[]): ParseResult {
   }
   entitiesAST.forEach(e => lowerEntity(e));
   const relationships: Relationship[] = [];
+  const forbiddenRelationships: ForbiddenRelationship[] = [];
   for (const e of allEntities) if (e.parent) {
     relationships.push({ id: `contains:${e.id.value}`, kind: "contains", from: e.parent.id.value, to: e.id.value, location: location(e.token, e.end) });
   }
@@ -466,7 +474,7 @@ export function parseModel(files: readonly ModelFile[]): ParseResult {
       (edge.kind === "returns" && !["class", "interface", "enum", "type"].includes(to.kind)))) {
       error("semantic.relationship_target", `${edge.kind} cannot target ${to.kind}.`, edge.to.token);
     }
-    if (from && to) relationships.push({
+    if (from && to) (edge.forbidden ? forbiddenRelationships : relationships).push({
       id: edge.id.value, kind: edge.kind as RelationshipKind, from: from.id.value, to: to.id.value,
       ...(edge.doc === undefined ? {} : { documentation: edge.doc }), location: location(edge.token, edge.end),
     });
@@ -501,7 +509,8 @@ export function parseModel(files: readonly ModelFile[]): ParseResult {
   });
   if (errors.length) return { ok: false, diagnostics: errors };
   return { ok: true, diagnostics: [], model: {
-    schemaVersion: IR_VERSION, entities: byId(normalizedEntities), relationships: byId(relationships), flows: byId(flows),
+    schemaVersion: IR_VERSION, entities: byId(normalizedEntities), relationships: byId(relationships),
+    ...(forbiddenRelationships.length ? { forbiddenRelationships: byId(forbiddenRelationships) } : {}), flows: byId(flows),
   } };
 }
 

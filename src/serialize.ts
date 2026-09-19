@@ -51,6 +51,7 @@ export function serializeModel(model: ArchitectureModel, options: SerializeOptio
       contracts: byId(entity.contracts),
     })),
     relationships: byId(model.relationships),
+    ...(model.forbiddenRelationships ? { forbiddenRelationships: byId(model.forbiddenRelationships) } : {}),
     flows: byId(model.flows).map(flow => ({
       ...flow,
       actors: byId(flow.actors),

@@ -22,6 +22,8 @@ See [docs/vision.md](docs/vision.md) and [examples/invitation-flow.sg](examples/
 - [Complete invitation IR](examples/invitation-flow.ir.json), including a branching flow
 - `parseModel` for `.sg` files with cross-file resolution and source-located diagnostics
 - `discoverTypeScript` for a separate, deterministic TypeScript implementation graph
+- `checkConformance` and `swarch check` for mapped symbols, supported
+  signatures/relationships, forbidden relationships, and coverage findings
 
 The caller supplies the complete set of `.sg` files and repository-relative paths.
 The parser does not read files or discover imports:
@@ -75,6 +77,27 @@ Discovery returns diagnostics without a graph if TypeScript reports compilation
 errors. Calls inside nested functions, dynamic calls, computed properties, and
 constructors are outside the initial call graph. See
 [the discovery contract](docs/discovery-v0.md) for identity and coverage details.
+
+## Conformance checking
+
+After `npm run build`, run the CLI from a TypeScript project with a
+`tsconfig.json` and an `architecture/` directory of `.sg` model files:
+
+```sh
+node /path/to/sw-arch-dsl/scripts/swarch.mjs check --project . --model architecture
+```
+
+`--format json` gives structured checks and diagnostics. The command returns
+0 for no errors, 1 for model/code drift, and 2 for invalid inputs or compilation
+errors. Use `--unmodeled error` or `--cross-boundary error` to make coverage
+findings fail the check. Forbidden edges use syntax such as
+`forbid Service -> Repository : depends_on @no-dependency` or
+`forbid calls Repository.save @no-save-call` inside an entity.
+
+See [conformance v0](docs/conformance-v0.md) for exact coverage, signature
+comparison rules, and the meaning of an unverified result. The example
+invitation model has illustrative source mappings and requires a corresponding
+TypeScript implementation before it can pass the checker.
 
 ## Development
 

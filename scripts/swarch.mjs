@@ -1,0 +1,71 @@
+#!/usr/bin/env node
+import { readdir, readFile, stat } from "node:fs/promises";
+import { relative, resolve, sep } from "node:path";
+import { checkConformance, discoverTypeScript, parseModel } from "../dist/src/index.js";
+
+const usage = "Usage: swarch check [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--unmodeled off|warning|error] [--cross-boundary off|warning|error] [--format text|json]";
+const args = process.argv.slice(2);
+if (args[0] !== "check") {
+  console.error(usage);
+  process.exitCode = 2;
+} else {
+  const flags = { project: ".", model: "architecture", tsconfig: "tsconfig.json", unmodeled: "warning", "cross-boundary": "warning", format: "text" };
+  let invalid;
+  for (let i = 1; i < args.length; i += 2) {
+    const name = args[i]?.replace(/^--/, "");
+    if (!args[i]?.startsWith("--") || !Object.hasOwn(flags, name) || !args[i + 1]?.length) {
+      invalid = `Unexpected option: ${args[i] ?? ""}`; break;
+    }
+    flags[name] = args[i + 1];
+  }
+  if (!["off", "warning", "error"].includes(flags.unmodeled) ||
+      !["off", "warning", "error"].includes(flags["cross-boundary"]) ||
+      !["text", "json"].includes(flags.format)) invalid ??= "Invalid option value.";
+  if (invalid) {
+    console.error(`${invalid}\n${usage}`); process.exitCode = 2;
+  } else {
+    const root = resolve(flags.project);
+    const modelPath = resolve(root, flags.model);
+    const paths = [];
+    async function collect(path) {
+      const info = await stat(path);
+      if (info.isDirectory()) {
+        for (const entry of (await readdir(path)).sort()) await collect(resolve(path, entry));
+      } else if (path.endsWith(".sg")) paths.push(path);
+    }
+    try {
+      if (modelPath !== root && !modelPath.startsWith(root + sep)) throw new Error("Model path must be within the project root.");
+      await collect(modelPath);
+      if (!paths.length) throw new Error(`No .sg files found at ${flags.model}.`);
+      const files = await Promise.all(paths.map(async path => ({
+        path: relative(root, path).split(sep).join("/"), content: await readFile(path, "utf8"),
+      })));
+      const parsed = parseModel(files);
+      const discovered = parsed.ok ? discoverTypeScript(root, flags.tsconfig) : undefined;
+      const result = parsed.ok && discovered?.ok
+        ? checkConformance(parsed.model, discovered.graph, {
+          unmodeledExports: flags.unmodeled, crossBoundaryImports: flags["cross-boundary"],
+        })
+        : undefined;
+      const diagnostics = result?.diagnostics ?? (parsed.ok ? discovered?.diagnostics ?? [] : parsed.diagnostics);
+      const exitCode = !parsed.ok || !discovered?.ok ? 2 : result?.ok ? 0 : 1;
+      if (flags.format === "json") {
+        console.log(JSON.stringify({ ok: exitCode === 0, exitCode, diagnostics, checks: result?.checks ?? [] }, null, 2));
+      } else {
+        for (const d of diagnostics) {
+          const where = d.modelLocation ?? d.location ?? d.sourceLocation;
+          const at = where ? `${where.file}:${where.start.line}:${where.start.column}: ` : "";
+          const source = d.modelLocation && d.sourceLocation
+            ? ` [source: ${d.sourceLocation.file}:${d.sourceLocation.start.line}:${d.sourceLocation.start.column}]` : "";
+          console.log(`${at}${d.severity ?? "error"} ${d.code}: ${d.message}${source}`);
+        }
+        if (result) console.log(`Conformance: ${result.ok ? "passed" : "failed"} (${result.checks.filter(c => c.status === "pass").length} verified; ${result.diagnostics.length} findings).`);
+      }
+      process.exitCode = exitCode;
+    } catch (error) {
+      if (flags.format === "json") console.log(JSON.stringify({ ok: false, exitCode: 2, diagnostics: [{ code: "check.input", message: String(error) }], checks: [] }));
+      else console.error(`check.input: ${error}`);
+      process.exitCode = 2;
+    }
+  }
+}
