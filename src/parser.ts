@@ -115,7 +115,7 @@ function lex(file: ModelFile): Token[] {
       const raw = text.slice(offset, end);
       advance(end);
       try { emit("string", start, JSON.parse(raw) as string); }
-      catch { fault("syntax.string", "Invalid or unterminated JSON string.", result.at(-1) ?? { kind: "string", text: raw, value: "", start, end: position(), file: file.path }); }
+      catch { fault("syntax.string", "Invalid or unterminated JSON string.", { kind: "string", text: raw, value: "", start, end: position(), file: file.path }); }
       continue;
     }
     if (c === "@" || c === "$") {

@@ -102,4 +102,6 @@ test("multiline text, CRLF, UTF-16 columns, and JSON escapes retain source spans
   assert.equal(source.slice(method.location.start.offset, method.location.end.offset), 'function f @f { doc "\\uD83D\\uDE00" }');
   const diagnostic = invalid("class C @c { doc \"😀\" input x @x $string }", "syntax.expected");
   assert.equal(diagnostic.location.start.column, 34);
+  const brokenString = invalid('class C @c { doc "\\uZZZZ" }', "syntax.string");
+  assert.equal(brokenString.offending, '"\\uZZZZ"');
 });
