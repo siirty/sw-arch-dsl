@@ -123,22 +123,44 @@ export interface Visit extends Identified {
   readonly target: FlowTarget;
 }
 
-/** Optional, named continuation. Selection is supplied by a future flow viewer. */
+/** A scenario transition, not an assertion that a static relationship exists. */
+export interface Interaction extends Identified {
+  readonly kind: "interaction";
+  readonly from: FlowTarget;
+  readonly to: FlowTarget;
+  readonly label: string;
+}
+
+/** Named continuation: optional by itself, exclusive within a choice. */
 export interface Branch extends Identified {
   readonly kind: "branch";
   readonly name: string;
   /** Human-readable condition; not an executable predicate. */
   readonly condition?: string;
+  /** Fallback alternative within a choice. Never used for an optional branch. */
+  readonly otherwise?: true;
   readonly steps: readonly FlowStep[];
 }
 
-export type FlowStep = Visit | Branch;
+/** Exactly one branch is selected; conditions describe choices rather than execute. */
+export interface Choice extends Identified {
+  readonly kind: "choice";
+  readonly branches: readonly Branch[];
+}
+
+/** Terminates the selected scenario path. */
+export interface Outcome extends Identified {
+  readonly kind: "outcome";
+  readonly name: string;
+}
+
+export type FlowStep = Visit | Interaction | Branch | Choice | Outcome;
 
 export interface Flow extends Identified {
   readonly name: string;
   readonly documentation?: string;
   readonly actors: readonly Actor[];
-  /** Ordered visits/branches; adjacency does not assert a static call edge. */
+  /** Ordered scenario items; adjacency does not assert a static call edge. */
   readonly steps: readonly FlowStep[];
 }
 
