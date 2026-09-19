@@ -1,4 +1,6 @@
 export const PROJECT_NAME = "sw-arch-dsl";
+export { projectGraph } from "./view-projection.js";
+export type { GraphProjection, VisibleNode, VisibleEdge } from "./view-projection.js";
 
 export * from "./ir.js";
 export { serializeModel } from "./serialize.js";

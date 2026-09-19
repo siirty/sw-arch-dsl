@@ -5,7 +5,11 @@ import { checkConformance, discoverTypeScript, parseModel } from "../dist/src/in
 
 const usage = "Usage: swarch check [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--unmodeled off|warning|error] [--cross-boundary off|warning|error] [--format text|json]";
 const args = process.argv.slice(2);
-if (args[0] !== "check") {
+if (args[0] === "view") {
+  const { serveViewer } = await import("./view.mjs");
+  try { await serveViewer(args.slice(1)); }
+  catch (error) { console.error(`view.input: ${error}`); process.exitCode = 2; }
+} else if (args[0] !== "check") {
   console.error(usage);
   process.exitCode = 2;
 } else {
