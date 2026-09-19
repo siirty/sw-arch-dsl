@@ -3,15 +3,16 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseModel, formatDiagnostic } from "../dist/src/index.js";
+import { createSourceResolver } from "./source.mjs";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 export async function serveViewer(args) {
-  const flags = { project: ".", model: "architecture", port: "0" };
+  const flags = { project: ".", model: "architecture", port: "0", tsconfig: "tsconfig.json", base: "", head: "" };
   for (let i = 0; i < args.length; i += 2) {
     const key = args[i]?.replace(/^--/, "");
     if (!args[i]?.startsWith("--") || !Object.hasOwn(flags, key) || !args[i + 1])
-      throw new Error("Usage: swarch view [--project DIR] [--model FILE_OR_DIR] [--port 0..65535]");
+      throw new Error("Usage: swarch view [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--base REV --head REV] [--port 0..65535]");
     flags[key] = args[i + 1];
   }
   const port = Number(flags.port);
@@ -34,6 +35,10 @@ export async function serveViewer(args) {
   const result = parseModel(files);
   if (!result.ok) throw new Error(result.diagnostics.map(formatDiagnostic).join("\n"));
   const model = JSON.stringify(result.model);
+  const source = await createSourceResolver(root, result.model, {
+    tsconfig: flags.tsconfig, modelPath: relative(root, modelPath).split(sep).join("/"),
+    base: flags.base, head: flags.head,
+  });
   const resources = new Map([
     ["/", ["viewer/index.html", "text/html; charset=utf-8"]],
     ["/app.mjs", ["viewer/app.mjs", "text/javascript; charset=utf-8"]],
@@ -46,6 +51,12 @@ export async function serveViewer(args) {
     if (pathname === "/model.json") {
       response.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
       response.end(model); return;
+    }
+    if (pathname === "/source") {
+      const id = new URL(request.url ?? "/", "http://localhost").searchParams.get("id") ?? "";
+      const result = await source.get(id);
+      response.writeHead(result.error ? 422 : 200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
+      response.end(JSON.stringify(result)); return;
     }
     const resource = resources.get(pathname);
     if (!resource) { response.writeHead(404); response.end("Not found"); return; }

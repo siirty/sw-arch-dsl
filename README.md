@@ -32,6 +32,8 @@ See [docs/vision.md](docs/vision.md) and [examples/invitation-flow.sg](examples/
   scenario interaction overlay on the hierarchical graph
 - [Semantic model diff](docs/semantic-diff-v0.md) across Git revisions, with
   stable-ID classification and machine-readable JSON
+- Source drill-down from mapped viewer nodes, including symbol-level code changes
+  between Git revisions and conformance errors for stale mappings
 
 The caller supplies the complete set of `.sg` files and repository-relative paths.
 The parser does not read files or discover imports:
@@ -144,7 +146,26 @@ When endpoints are hidden, edges group the underlying relationships between
 their nearest visible ancestors; counts show grouped edges. Relationships wholly
 inside one collapsed node appear as an internal-link count. Flow endpoints
 inside collapsed nodes project to their visible ancestor, including self loops.
-Source editing is a separate follow-up feature.
+Select **Open implementation** in the inspector of a mapped node to see its
+TypeScript declaration and source coordinates. **Back to model** preserves the
+selected node, expanded hierarchy, and flow playback state. Unmapped or stale
+source annotations display a conformance finding instead of opening arbitrary
+files. Uploaded IR JSON does not inherit source access from the served model.
+
+To compare source between two committed revisions, check out the head commit
+with a clean worktree and launch review mode:
+
+```sh
+node scripts/swarch.mjs view --project . --model architecture \
+  --base main --head HEAD
+```
+
+The viewer resolves symbols against the checked-out head and reads both versions
+from Git. The source panel shows changed lines within each selected class,
+function, or method; unrelated edits in the same file are excluded. It reports
+an added symbol if it cannot find that symbol at the base revision. For moved
+files, keep the model entity's stable ID and update its source path in the head
+model so the base and head mappings can be paired. This view does not edit code.
 
 ## Semantic diff
 

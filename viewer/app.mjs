@@ -22,6 +22,10 @@ let flowId = "";
 let branchSelections = {};
 let stepIndex = 0;
 let timer;
+let sourceOpenId = "";
+let sourceResult;
+let sourceRequest = 0;
+let serverModel = true;
 
 function pause() {
   if (timer) clearInterval(timer);
@@ -47,6 +51,7 @@ function named(id) {
     ?? model.flows?.find(flow => flow.id === flowId)?.actors.find(actor => actor.id === id)?.name ?? id;
 }
 function select(id, reveal = false) {
+  if (selected !== id) { sourceOpenId = ""; sourceResult = undefined; sourceRequest++; }
   if (reveal) {
     const projection = projectGraph(model, expanded);
     for (const ancestor of projection.ancestors.get(id)?.slice(0, -1) ?? []) expanded.add(ancestor);
@@ -57,6 +62,66 @@ function select(id, reveal = false) {
   if (reveal) nodeLayer.querySelectorAll(".card").forEach(card => {
     if (card.dataset.id === id) card.scrollIntoView({ block: "nearest", inline: "nearest" });
   });
+}
+async function openSource(id) {
+  sourceOpenId = id;
+  sourceResult = undefined;
+  const request = ++sourceRequest;
+  inspect();
+  try {
+    const response = await fetch(`/source?id=${encodeURIComponent(id)}`);
+    const result = await response.json();
+    if (request === sourceRequest && selected === id && sourceOpenId === id) {
+      sourceResult = result;
+      inspect();
+    }
+  } catch (error) {
+    if (request === sourceRequest && selected === id && sourceOpenId === id) {
+      sourceResult = { error: { code: "source.network", message: error.message } };
+      inspect();
+    }
+  }
+}
+function sourceDetails(id) {
+  const panel = element("div", "source-panel");
+  const back = element("button", "source-back", "← Back to model");
+  back.type = "button";
+  back.addEventListener("click", () => { sourceOpenId = ""; sourceResult = undefined; sourceRequest++; inspect(); });
+  panel.append(back);
+  if (!sourceResult) { panel.append(element("p", "", "Resolving source…")); return panel; }
+  if (sourceResult.error) {
+    panel.append(element("h2", "", "Source unavailable"),
+      element("p", "source-error", `${sourceResult.error.code}: ${sourceResult.error.message}`));
+    return panel;
+  }
+  const { path, range, lines, review } = sourceResult;
+  panel.append(element("h2", "", "Implementation"),
+    element("div", "code", `${path}:${range.start.line}:${range.start.column}–${range.end.line}:${range.end.column}`));
+  const added = new Set(review?.changes.filter(change => change.type === "added").map(change => change.headLine));
+  const listing = element("div", "source-listing");
+  for (const line of lines) {
+    const row = element("div", `source-line${added.has(line.number) ? " changed" : ""}`);
+    row.append(element("span", "line-number", line.number), element("span", "", line.content || " "));
+    listing.append(row);
+  }
+  panel.append(listing);
+  if (review) {
+    panel.append(element("h2", "", `Source diff · ${review.status}`),
+      element("p", "identifier", `${review.base.slice(0, 12)} → ${review.head.slice(0, 12)}`));
+    if (review.basePath !== path) panel.append(element("p", "", `Previous path: ${review.basePath}`));
+    if (!review.changes.length) panel.append(element("p", "", "No changed lines in this symbol."));
+    else {
+      const changes = element("div", "source-listing");
+      for (const change of review.changes) {
+        const line = element("div", `source-line ${change.type}`);
+        line.append(element("span", "line-number", `${change.type === "added" ? "+" : "−"}${change.headLine ?? change.baseLine}`),
+          element("span", "", change.content || " "));
+        changes.append(line);
+      }
+      panel.append(changes);
+    }
+  }
+  return panel;
 }
 function inspect() {
   inspector.replaceChildren();
@@ -76,6 +141,13 @@ function inspect() {
   if (entity.source) {
     section("Source mapping");
     inspector.append(element("div", "code", entity.source.path + (entity.source.symbol.length ? ` → ${entity.source.symbol.join(".")}` : "")));
+    if (serverModel) {
+      const button = element("button", "source-open", "Open implementation");
+      button.type = "button";
+      button.addEventListener("click", () => openSource(entity.id));
+      inspector.append(button);
+      if (sourceOpenId === entity.id) inspector.append(sourceDetails(entity.id));
+    }
   }
   if (entity.inputs.length || entity.outputs.length) {
     section("Boundary");
@@ -344,7 +416,8 @@ document.querySelector("#upload").addEventListener("change", async event => {
   try {
     const candidate = JSON.parse(await file.text());
     if (candidate.schemaVersion !== "0" || !Array.isArray(candidate.entities) || !Array.isArray(candidate.relationships) || !Array.isArray(candidate.flows)) throw new Error("Expected a normalized IR v0 JSON model.");
-    pause(); model = candidate; expanded.clear(); selected = ""; flowId = model.flows[0]?.id ?? ""; branchSelections = {}; stepIndex = 0; location.hash = ""; render();
+    pause(); model = candidate; serverModel = false; sourceOpenId = ""; sourceResult = undefined; sourceRequest++;
+    expanded.clear(); selected = ""; flowId = model.flows[0]?.id ?? ""; branchSelections = {}; stepIndex = 0; location.hash = ""; render();
   } catch (error) { alert(`Could not open model: ${error.message}`); }
 });
 window.addEventListener("hashchange", () => {
