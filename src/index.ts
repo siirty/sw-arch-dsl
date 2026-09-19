@@ -8,6 +8,8 @@ export * from "./ir.js";
 export { serializeModel } from "./serialize.js";
 export type { SerializeOptions } from "./serialize.js";
 export { diffModels } from "./diff.js";
+export { projectReview } from "./review-projection.js";
+export type { ReviewMarks } from "./review-projection.js";
 export type { SemanticDiff, Change, ChangeKind, EntityField, RelationshipField, FlowField, FlowChange, ContainmentMove } from "./diff.js";
 export { parseModel, formatDiagnostic } from "./parser.js";
 export type { ModelFile, Diagnostic, ParseResult } from "./parser.js";

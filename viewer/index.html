@@ -11,6 +11,13 @@
     <div class="brand"><span class="brand-mark">◇</span><div><strong>Architecture viewer</strong><small>Declared model · IR v0</small></div></div>
     <div class="toolbar"><span id="summary"></span><button id="collapse" type="button">Collapse all</button><label class="upload">Open IR JSON<input id="upload" type="file" accept=".json,application/json"></label></div>
   </header>
+  <section id="review-panel" class="review-panel" aria-label="Semantic review" hidden>
+    <div class="review-heading"><div><strong>Semantic review</strong><span id="review-revisions"></span></div>
+      <div class="review-sides" role="group" aria-label="Model revision"><button id="review-head" type="button">Head model</button><button id="review-base" type="button">Base model</button></div></div>
+    <div id="review-summary" class="review-summary"></div>
+    <div class="review-columns"><div id="review-changes" class="review-changes"></div><div id="review-findings" class="review-findings"></div></div>
+    <p class="review-note">Changes describe the declared model. Verification covers only the checks shown below; an unchanged model does not imply unchanged code.</p>
+  </section>
   <section id="flow-panel" class="flow-panel" aria-label="Declared behavior" hidden>
     <div class="flow-toolbar">
       <label>Flow <select id="flow-select" aria-label="Select a named flow"></select></label>
@@ -29,7 +36,7 @@
     <section class="workspace" aria-label="Architecture graph">
       <div class="hint">Select a node to inspect it. Use <b>+</b> to reveal its children. Scroll to explore.</div>
       <div id="viewport" class="viewport"><div id="canvas" class="canvas"><svg id="edges" aria-hidden="true"></svg><div id="nodes"></div></div></div>
-      <div class="legend"><span><i class="key module"></i>Module</span><span><i class="key class"></i>Class / interface</span><span><i class="key function"></i>Function / method</span><span><i class="key external"></i>External</span><span>Gray arrows: declared relationships</span><span class="flow-legend">Orange arrows: selected scenario interactions</span></div>
+      <div class="legend"><span><i class="key module"></i>Module</span><span><i class="key class"></i>Class / interface</span><span><i class="key function"></i>Function / method</span><span><i class="key external"></i>External</span><span class="review-legend" hidden>Outlined cards and blue arrows: model changes</span><span>Gray arrows: declared relationships</span><span class="flow-legend">Orange arrows: selected scenario interactions</span></div>
     </section>
     <aside id="inspector" aria-label="Node details" aria-live="polite"><div class="empty">Select a node to see its purpose, contracts, source mapping, and relationships.</div></aside>
   </main>
