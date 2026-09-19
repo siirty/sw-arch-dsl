@@ -7,6 +7,8 @@ export type { FlowPlayback, FlowSelection, PlaybackStep, BranchControl, BranchOp
 export * from "./ir.js";
 export { serializeModel } from "./serialize.js";
 export type { SerializeOptions } from "./serialize.js";
+export { diffModels } from "./diff.js";
+export type { SemanticDiff, Change, ChangeKind, EntityField, RelationshipField, FlowField, FlowChange, ContainmentMove } from "./diff.js";
 export { parseModel, formatDiagnostic } from "./parser.js";
 export type { ModelFile, Diagnostic, ParseResult } from "./parser.js";
 export { discoverTypeScript, IMPLEMENTATION_GRAPH_VERSION } from "./discovery.js";

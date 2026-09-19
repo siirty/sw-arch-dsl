@@ -2,7 +2,7 @@
 
 Status: the v0 language and IR contract. Types, canonical serialization, parsing,
 TypeScript discovery, initial conformance checks, and named behavioral paths are
-implemented. Flow playback and contract verification are future work.
+implemented. Flow playback is implemented; contract verification is future work.
 
 ## 1. Model boundary
 

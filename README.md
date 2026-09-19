@@ -30,6 +30,8 @@ See [docs/vision.md](docs/vision.md) and [examples/invitation-flow.sg](examples/
   collapse/expand, aggregated declared relationships, and an entity inspector
 - Named flow playback with manual branch choices, step navigation, and a distinct
   scenario interaction overlay on the hierarchical graph
+- [Semantic model diff](docs/semantic-diff-v0.md) across Git revisions, with
+  stable-ID classification and machine-readable JSON
 
 The caller supplies the complete set of `.sg` files and repository-relative paths.
 The parser does not read files or discover imports:
@@ -142,7 +144,21 @@ When endpoints are hidden, edges group the underlying relationships between
 their nearest visible ancestors; counts show grouped edges. Relationships wholly
 inside one collapsed node appear as an internal-link count. Flow endpoints
 inside collapsed nodes project to their visible ancestor, including self loops.
-Semantic diff and source editing are separate follow-up features.
+Source editing is a separate follow-up feature.
+
+## Semantic diff
+
+Compare two committed model revisions without checking out either one:
+
+```sh
+node scripts/swarch.mjs diff --project . --model architecture --base main --head HEAD
+```
+
+The JSON result separates entity, relationship, prohibition, and named flow
+changes. It identifies containment moves and the affected steps within a
+changed flow. Text formatting and changes to model source positions do not
+appear as semantic changes. The [diff contract](docs/semantic-diff-v0.md)
+defines identity, field classification, and failure behavior.
 
 ## Development
 
