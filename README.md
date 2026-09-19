@@ -20,9 +20,28 @@ See [docs/vision.md](docs/vision.md) and [examples/invitation-flow.sg](examples/
 - [v0 DSL grammar and semantics](docs/dsl-v0.md)
 - [Language-neutral IR types](src/ir.ts) and deterministic `serializeModel`
 - [Complete invitation IR](examples/invitation-flow.ir.json), including a branching flow
+- `parseModel` for `.sg` files with cross-file resolution and source-located diagnostics
 
-The `.sg` files currently document the proposed syntax. Parser and semantic
-validation are tracked in issue #2.
+The caller supplies the complete set of `.sg` files and repository-relative paths.
+The parser does not read files or discover imports:
+
+```ts
+import { parseModel, formatDiagnostic, serializeModel } from "sw-arch-dsl";
+
+const result = parseModel([
+  { path: "architecture/main.sg", content: mainText },
+  { path: "architecture/types.sg", content: typesText },
+]);
+if (!result.ok) {
+  console.error(result.diagnostics.map(formatDiagnostic).join("\n"));
+} else {
+  console.log(serializeModel(result.model));
+}
+```
+
+Diagnostics also have stable `code`, `offending`, and `location` fields for tooling.
+An invalid model has no returned IR. The parser validates model consistency; it
+does not compare declarations with implementation code.
 
 ## Development
 
