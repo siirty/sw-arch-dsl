@@ -1,8 +1,8 @@
 # DSL and normalized IR v0
 
 Status: the v0 language and IR contract. Types, canonical serialization, parsing,
-TypeScript discovery, and initial conformance checks are implemented. Flow
-execution and contract verification are future work.
+TypeScript discovery, initial conformance checks, and named behavioral paths are
+implemented. Flow playback and contract verification are future work.
 
 ## 1. Model boundary
 
@@ -97,9 +97,14 @@ contract_kind  = "precondition" | "postcondition" | "invariant"
 mechanism      = "static" | "test" | "runtime" ;
 flow           = "flow", name, id, "{", [ doc ], { actor }, step, { flow_item }, "}" ;
 actor          = "actor", name, id, [ doc_block ] ;
-flow_item      = step | branch ;
+flow_item      = step | interaction | branch | choice | outcome ;
 step           = "step", id, reference ;
-branch         = "branch", name, id, [ "when", string ], "{", step, { flow_item }, "}" ;
+interaction    = "interact", id, reference, "->", reference, ":", string ;
+branch         = "branch", name, id, [ "when", string ], "{", flow_item, { flow_item }, "}" ;
+choice         = "choice", id, "{", choice_branch, choice_branch, { choice_branch }, "}" ;
+choice_branch  = "branch", name, id, ( "when", string | "otherwise" ),
+                 "{", flow_item, { flow_item }, "}" ;
+outcome        = "outcome", name, id ;
 reference      = id | [ "::" ], qualified_name ;
 qualified_name = name, { ".", name } ;
 id             = "@", id_text ;
@@ -232,7 +237,9 @@ are distinct from these explicit verification requests.
 
 ## 7. Flows
 
-Flows are top-level named scenarios with IDs. Actors belong to one flow and are
+Flows are top-level named scenarios with IDs. Use separate named flows for major
+paths through the same feature; use a choice for alternatives inside a path.
+Actors belong to one flow and are
 not entity nodes. Each actor has a model-wide ID and a name unique within its
 flow. Step references search local actors before root entities; `::Owner`
 explicitly selects a root entity when an actor shadows its name. An ID reference
@@ -241,18 +248,35 @@ are in a separate name namespace from root entities.
 
 Each `step @id Target` lowers to a `visit`. The first visit is the start actor or
 entity; later visits retain their authored order. A visit is a scenario milestone.
-Adjacency is not an asserted call, return, read, or write. The example's repository
-visit therefore does not imply that the repository calls the mail service.
+`interact @id Source -> Target : "label"` records an ordered transition between
+known flow actors or model entities, including `external` entities. Both ends
+are explicit so a viewer need not infer them from neighboring steps or branches.
+Its label is required, nonblank descriptive prose. Neither visits nor interactions
+assert a static `calls`, `returns`, `reads`, or `writes` edge. Declare a static
+relationship separately if it is a claim to check against implementation code.
+For example, a scenario visit to a repository does not imply that the repository
+calls the mail service. References resolve across the complete model set.
 
-A `branch` is an optional named continuation, selectable by its ID. If selected,
-its steps are visited in order; otherwise it is skipped. Later enclosing steps
-continue from the last visited node. Branches can nest and must begin with a
-visit. Each branch has at least one step; flows also begin with a visit. Sibling
-branch names must be distinct. A missing `when` means no condition is specified;
-a present condition is descriptive text. This minimum representation preserves
-the original invitation scenario. Mutually exclusive alternatives, terminal
-outcomes, executable guards, concurrency, and playback controls belong to #5
-and later work, rather than being implied by v0.
+Outside a choice, a `branch` is an optional named continuation, selectable by ID.
+If selected, its items are visited in order; otherwise it is skipped. A `choice`
+requires at least two branches, each with a nonblank `when` condition or one
+`otherwise` fallback. Exactly one branch ID is selected for a choice; branch
+order remains authored order, not evaluation priority. Conditions are descriptive
+text, never executable predicates. A viewer must select by ID or let a user
+select; the parser cannot decide whether a prose condition holds. Both kinds of
+branch can nest. Each branch has at least one item; flows begin with a visit.
+Sibling branch names must be distinct, and a choice has at most one `otherwise`.
+
+`outcome name @id` terminates its selected path. No item may follow it in the
+same sequence. If every choice alternative terminates, nothing can follow the
+choice either. An optional branch that terminates does not prevent the skipped
+path from continuing. When only some choice alternatives terminate, later items
+continue for the remaining paths. Each flow item retains a stable authored ID
+and model location, including nested choices and outcomes. `serializeModel`
+preserves item and alternative order at every depth for deterministic rendering;
+playback controls and animation belong to #7. See
+[`invitation-paths.sg`](../examples/invitation-paths.sg) for two named paths,
+exclusive alternatives, explicit interactions, an external system, and outcomes.
 
 ## 8. Canonical serialization
 
@@ -265,8 +289,8 @@ Those are the preconditions established by the future validator.
 - Sort entities, relationships, flows, each entity's decisions/contracts, and
   each flow's actors by ID using UTF-16 lexical comparison (not the host locale).
   Sort forbidden relationships by ID when present.
-- Preserve input/output order, symbol segment order, and flow step/branch order
-  at every nesting depth. Reordering these changes meaning.
+  - Preserve input/output order, symbol segment order, and flow item/choice
+    alternative order at every nesting depth. Reordering these changes meaning.
 - Required arrays are always present, including when empty. Optional properties
   are omitted when absent or `undefined`. Null is not a substitute for absence.
 - Use two-space indentation, LF formatting, and one final LF. Strings use JSON

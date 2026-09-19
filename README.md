@@ -24,6 +24,8 @@ See [docs/vision.md](docs/vision.md) and [examples/invitation-flow.sg](examples/
 - `discoverTypeScript` for a separate, deterministic TypeScript implementation graph
 - `checkConformance` and `swarch check` for mapped symbols, supported
   signatures/relationships, forbidden relationships, and coverage findings
+- [Named flow paths](examples/invitation-paths.sg) with explicit scenario
+  interactions, exclusive choices, and terminal outcomes
 
 The caller supplies the complete set of `.sg` files and repository-relative paths.
 The parser does not read files or discover imports:
@@ -45,6 +47,13 @@ if (!result.ok) {
 Diagnostics also have stable `code`, `offending`, and `location` fields for tooling.
 An invalid model has no returned IR. The parser validates model consistency; it
 does not compare declarations with implementation code.
+
+Flows start at a model entity or flow-local actor with `step @id Target`.
+`interact @id Source -> Target : "label"` names an ordered transition between
+existing actors/entities; it does not imply a static `calls` edge. A `choice`
+selects exactly one named branch by ID, and an `outcome name @id` ends that
+selected path. Branch `when` text is descriptive rather than executable. See
+[the flow contract](docs/dsl-v0.md#7-flows) for selection and continuation rules.
 
 ## TypeScript discovery
 

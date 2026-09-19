@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
-import { serializeModel } from "../dist/src/index.js";
+import { parseModel, serializeModel } from "../dist/src/index.js";
 import { invitationModel } from "../dist/examples/invitation-flow.ir.js";
 
 const method = model => model.entities.find(entity => entity.id === "create-invitation");
@@ -62,6 +62,22 @@ test("signature, symbol, and flow ordering survives serialization at every depth
     const roundtrip = JSON.parse(serializeModel(changed));
     assert.deepEqual(orderedArray(roundtrip), orderedArray(changed));
   }
+});
+
+test("choice alternatives and interaction order remain semantic in canonical JSON", async () => {
+  const content = await readFile(new URL("../examples/invitation-paths.sg", import.meta.url), "utf8");
+  const parsed = parseModel([{ path: "examples/invitation-paths.sg", content }]);
+  assert.equal(parsed.ok, true);
+  const original = parsed.model;
+  const canonical = serializeModel(original);
+  assert.equal(serializeModel(JSON.parse(canonical)), canonical);
+  const reversedAlternatives = structuredClone(original);
+  reversedAlternatives.flows.find(flow => flow.id === "invite").steps[2].branches.reverse();
+  assert.notEqual(serializeModel(reversedAlternatives), canonical);
+  const reversedInteractions = structuredClone(original);
+  reversedInteractions.flows.find(flow => flow.id === "invite").steps[2].branches[1].steps.reverse();
+  assert.notEqual(serializeModel(reversedInteractions), canonical);
+  assert.equal(serializeModel(original), canonical);
 });
 
 test("coordinate-free projection removes locations while retaining source mappings and meaning", () => {

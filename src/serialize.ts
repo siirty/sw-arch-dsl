@@ -10,9 +10,13 @@ function byId<T extends Identified>(items: readonly T[]): T[] {
 }
 
 function orderedSteps(steps: readonly FlowStep[]): FlowStep[] {
-  return steps.map(step => step.kind === "branch"
-    ? { ...step, steps: orderedSteps(step.steps) }
-    : { ...step });
+  return steps.map(step => {
+    if (step.kind === "branch") return { ...step, steps: orderedSteps(step.steps) };
+    if (step.kind === "choice") return { ...step, branches: step.branches.map(branch => ({
+      ...branch, steps: orderedSteps(branch.steps),
+    })) };
+    return { ...step };
+  });
 }
 
 /** Sort object keys without relying on insertion order or a host locale. */
@@ -39,7 +43,7 @@ function canonical(value: unknown, includeLocations: boolean): unknown {
 
 /**
  * Canonical JSON for a valid, resolved v0 IR. Does not resolve or validate models.
- * Sets sort by stable ID; signature boundaries and behavioral steps retain order.
+ * Sets sort by stable ID; signature boundaries and behavioral steps/alternatives retain order.
  * The input is never mutated. See docs/dsl-v0.md for the serialization contract.
  */
 export function serializeModel(model: ArchitectureModel, options: SerializeOptions = {}): string {

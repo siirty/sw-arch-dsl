@@ -1,6 +1,6 @@
 import {
-  IR_VERSION, type Actor, type ArchitectureModel, type Branch, type BuiltinType, type Contract,
-  type Decision, type Entity, type EntityKind, type Flow, type FlowStep,
+  IR_VERSION, type Actor, type ArchitectureModel, type Branch, type BuiltinType, type Choice, type Contract,
+  type Decision, type Entity, type EntityKind, type Flow, type FlowStep, type FlowTarget, type Interaction, type Outcome,
   type ForbiddenRelationship, type Input, type ModelLocation, type Output, type Position, type Relationship,
   type RelationshipKind, type SourceMapping, type TypeReference, type Visit,
 } from "./ir.js";
@@ -31,7 +31,12 @@ interface EntityAST {
   decisions: DecisionAST[]; contracts: ContractAST[]; doc?: string; source?: SourceAST;
 }
 interface ActorAST { token: Token; end: Token; id: Token; name: Token; doc?: string | undefined }
-interface StepAST { token: Token; end: Token; id: Token; target?: Ref; name?: Token; condition?: string | undefined; steps?: StepAST[] }
+interface VisitAST { kind: "visit"; token: Token; end: Token; id: Token; target: Ref }
+interface InteractionAST { kind: "interaction"; token: Token; end: Token; id: Token; from: Ref; to: Ref; label: string }
+interface BranchAST { kind: "branch"; token: Token; end: Token; id: Token; name: Token; condition?: string | undefined; otherwise?: true; steps: StepAST[] }
+interface ChoiceAST { kind: "choice"; token: Token; end: Token; id: Token; branches: BranchAST[] }
+interface OutcomeAST { kind: "outcome"; token: Token; end: Token; id: Token; name: Token }
+type StepAST = VisitAST | InteractionAST | BranchAST | ChoiceAST | OutcomeAST;
 interface FlowAST { token: Token; end: Token; id: Token; name: Token; doc?: string; actors: ActorAST[]; steps: StepAST[] }
 interface DocumentAST { entities: EntityAST[]; edges: EdgeAST[]; flows: FlowAST[] }
 
@@ -43,7 +48,7 @@ const reserved = new Set([
   ...entityKinds, ...relationKinds, ...contractKinds, ...builtins,
   "contains", "doc", "source", "path", "symbol", "input", "output", "decision",
   "contract", "because", "verify", "documentation", "static", "test", "runtime",
-  "flow", "actor", "step", "branch", "when",
+  "flow", "actor", "step", "interact", "branch", "when", "choice", "otherwise", "outcome",
   "forbid",
 ]);
 
@@ -250,22 +255,49 @@ class SyntaxParser {
     }
     entity.end = this.take(); return entity;
   }
-  private step(): StepAST {
+  private step(): VisitAST {
     const token = this.take(), id = this.id(), target = this.ref();
-    return { token, end: this.previous, id, target };
+    return { kind: "visit", token, end: this.previous, id, target };
   }
-  private branch(): StepAST {
+  private interaction(): InteractionAST {
+    const token = this.take(), id = this.id(), from = this.ref();
+    this.expect("->"); const to = this.ref(); this.expect(":");
+    const labelToken = this.current, label = this.string();
+    if (!label.trim()) fault("semantic.interaction_label", "An interaction needs a nonempty label.", labelToken);
+    return { kind: "interaction", token, end: this.previous, id, from, to, label };
+  }
+  private outcome(): OutcomeAST {
+    const token = this.take(), name = this.name(), id = this.id();
+    return { kind: "outcome", token, end: this.previous, id, name };
+  }
+  private flowItem(): StepAST {
+    if (this.is("step")) return this.step();
+    if (this.is("interact")) return this.interaction();
+    if (this.is("branch")) return this.branch();
+    if (this.is("choice")) return this.choice();
+    if (this.is("outcome")) return this.outcome();
+    fault("syntax.flow_item", "Expected step, interact, branch, choice, outcome, or '}' in flow.", this.current);
+  }
+  private branch(inChoice = false): BranchAST {
     const token = this.take(), name = this.name(), id = this.id();
     const condition = this.accept("when") ? this.string() : undefined;
+    const otherwise = this.accept("otherwise") ? true as const : undefined;
+    if (condition !== undefined && !condition.trim()) fault("semantic.branch_condition", "A branch condition must be nonempty.", name);
+    if (condition !== undefined && otherwise) fault("syntax.branch_condition", "Use either 'when' or 'otherwise', not both.", name);
+    if (inChoice && condition === undefined && !otherwise) fault("syntax.choice_condition", "A choice branch needs 'when' or 'otherwise'.", name);
+    if (!inChoice && otherwise) fault("syntax.otherwise", "'otherwise' is only valid inside a choice.", name);
     this.expect("{");
-    if (!this.is("step")) fault("syntax.branch_start", "A branch must start with a step.", this.current);
-    const steps = [this.step()];
-    while (!this.is("}")) {
-      if (this.is("step")) steps.push(this.step());
-      else if (this.is("branch")) steps.push(this.branch());
-      else fault("syntax.flow_item", "Expected step, branch, or '}' in branch.", this.current);
-    }
-    return { token, end: this.take(), id, name, condition, steps };
+    if (this.is("}")) fault("syntax.branch_start", "A branch must contain at least one flow item.", this.current);
+    const steps: StepAST[] = [];
+    while (!this.is("}")) steps.push(this.flowItem());
+    return { kind: "branch", token, end: this.take(), id, name, condition, ...(otherwise ? { otherwise } : {}), steps };
+  }
+  private choice(): ChoiceAST {
+    const token = this.take(), id = this.id(); this.expect("{");
+    const branches: BranchAST[] = [];
+    while (this.is("branch")) branches.push(this.branch(true));
+    if (branches.length < 2) fault("syntax.choice_branches", "A choice needs at least two branches.", this.current);
+    return { kind: "choice", token, end: this.expect("}"), id, branches };
   }
   private flow(): FlowAST {
     const token = this.take(), name = this.name(), id = this.id(); this.expect("{");
@@ -276,11 +308,7 @@ class SyntaxParser {
       flow.actors.push({ token: at, end: this.previous, name: actorName, id: actorId, doc });
     }
     if (!this.is("step")) fault("syntax.flow_start", "A flow must start with a step.", this.current);
-    while (!this.is("}")) {
-      if (this.is("step")) flow.steps.push(this.step());
-      else if (this.is("branch")) flow.steps.push(this.branch());
-      else fault("syntax.flow_item", "Expected step, branch, or '}' in flow.", this.current);
-    }
+    while (!this.is("}")) flow.steps.push(this.flowItem());
     flow.end = this.take(); return flow;
   }
   parse(): DocumentAST {
@@ -367,17 +395,43 @@ export function parseModel(files: readonly ModelFile[]): ParseResult {
       if (actorNames.has(actor.name.value)) error("semantic.duplicate_actor", `Duplicate actor name '${actor.name.value}'.`, actor.name);
       actorNames.add(actor.name.value);
     }
-    const walk = (steps: StepAST[], branchNames = new Set<string>()): void => {
+    const walk = (steps: StepAST[]): void => {
+      const branchNames = new Set<string>();
       for (const step of steps) {
         register(step.id);
-        if (step.name) {
+        if (step.kind === "branch") {
           if (branchNames.has(step.name.value)) error("semantic.duplicate_branch", `Duplicate sibling branch name '${step.name.value}'.`, step.name);
           branchNames.add(step.name.value);
-          walk(step.steps!);
+          walk(step.steps);
+        } else if (step.kind === "choice") {
+          const alternatives = new Set<string>();
+          let fallback = false;
+          for (const branch of step.branches) {
+            register(branch.id);
+            if (alternatives.has(branch.name.value)) error("semantic.duplicate_branch", `Duplicate choice branch name '${branch.name.value}'.`, branch.name);
+            alternatives.add(branch.name.value);
+            if (branch.otherwise && fallback) error("semantic.duplicate_otherwise", "A choice can have only one otherwise branch.", branch.name);
+            if (branch.otherwise) fallback = true;
+            walk(branch.steps);
+          }
         }
       }
     };
     walk(flow.steps);
+    function sequenceTerminal(steps: StepAST[]): boolean {
+      for (let i = 0; i < steps.length; i++) {
+        const step = steps[i]!;
+        let terminal = step.kind === "outcome";
+        if (step.kind === "branch") sequenceTerminal(step.steps);
+        if (step.kind === "choice") terminal = step.branches.map(branch => sequenceTerminal(branch.steps)).every(Boolean);
+        if (terminal) {
+          if (steps[i + 1]) error("semantic.unreachable_flow", "No flow item can follow a terminal outcome on every path.", steps[i + 1]!.token);
+          return true;
+        }
+      }
+      return false;
+    }
+    sequenceTerminal(flow.steps);
   }
   const flowNames = new Set<string>();
   for (const flow of flowsAST) {
@@ -483,25 +537,36 @@ export function parseModel(files: readonly ModelFile[]): ParseResult {
     const actors: Actor[] = flow.actors.map(a => ({ id: a.id.value, name: a.name.value, ...(a.doc === undefined ? {} : { documentation: a.doc }), location: location(a.token, a.end) }));
     const byActorName = new Map(actors.map(a => [a.name, a]));
     const byActorId = new Map(actors.map(a => [a.id, a]));
+    function targetOf(ref: Ref): FlowTarget {
+      const actor = ref.byId ? byActorId.get(ref.text) : !ref.absolute && !ref.text.includes(".") ? byActorName.get(ref.text) : undefined;
+      if (actor) return { kind: "actor", actor: actor.id };
+      if (ref.byId && !entityById.has(ref.text)) {
+        const owner = flowsAST.find(f => f.actors.some(a => a.id.value === ref.text));
+        if (owner && owner !== flow) error("semantic.actor_scope", `Actor @${ref.text} belongs to another flow.`, ref.token);
+        else error("semantic.unknown_node", `Unknown flow target @${ref.text}.`, ref.token);
+        return { kind: "entity", entity: ref.text };
+      }
+      const entity = ref.byId ? entityById.get(ref.text) : resolve(ref);
+      return { kind: "entity", entity: entity?.id.value ?? ref.text };
+    }
+    function branchOf(s: BranchAST): Branch {
+      return { kind: "branch", id: s.id.value, name: s.name.value,
+        ...(s.condition === undefined ? {} : { condition: s.condition }),
+        ...(s.otherwise ? { otherwise: true as const } : {}),
+        steps: stepsOf(s.steps), location: location(s.token, s.end) };
+    }
     function stepsOf(steps: StepAST[]): FlowStep[] {
       return steps.map(s => {
-        if (s.name) return { kind: "branch", id: s.id.value, name: s.name.value,
-          ...(s.condition === undefined ? {} : { condition: s.condition }),
-          steps: stepsOf(s.steps!), location: location(s.token, s.end) } satisfies Branch;
-        const ref = s.target!;
-        const actor = ref.byId ? byActorId.get(ref.text) : !ref.absolute && !ref.text.includes(".") ? byActorName.get(ref.text) : undefined;
-        let target: Visit["target"];
-        if (actor) target = { kind: "actor", actor: actor.id };
-        else {
-          if (ref.byId && !entityById.has(ref.text)) {
-            const owner = flowsAST.find(f => f.actors.some(a => a.id.value === ref.text));
-            if (owner && owner !== flow) error("semantic.actor_scope", `Actor @${ref.text} belongs to another flow.`, ref.token);
-            else error("semantic.unknown_node", `Unknown flow target @${ref.text}.`, ref.token);
-          }
-          const entity = ref.byId ? entityById.get(ref.text) : resolve(ref);
-          target = { kind: "entity", entity: entity?.id.value ?? ref.text };
-        }
-        return { kind: "visit", id: s.id.value, target, location: location(s.token, s.end) } satisfies Visit;
+        if (s.kind === "branch") return branchOf(s);
+        if (s.kind === "choice") return { kind: "choice", id: s.id.value,
+          branches: s.branches.map(branchOf), location: location(s.token, s.end) } satisfies Choice;
+        if (s.kind === "interaction") return { kind: "interaction", id: s.id.value,
+          from: targetOf(s.from), to: targetOf(s.to), label: s.label,
+          location: location(s.token, s.end) } satisfies Interaction;
+        if (s.kind === "outcome") return { kind: "outcome", id: s.id.value,
+          name: s.name.value, location: location(s.token, s.end) } satisfies Outcome;
+        return { kind: "visit", id: s.id.value, target: targetOf(s.target),
+          location: location(s.token, s.end) } satisfies Visit;
       });
     }
     return { id: flow.id.value, name: flow.name.value, ...(flow.doc === undefined ? {} : { documentation: flow.doc }),

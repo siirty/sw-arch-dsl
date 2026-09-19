@@ -1,0 +1,38 @@
+// A separate flow describes each major path; choices describe alternatives within one path.
+external EmailProvider @email-provider
+module Invitations @invitations {
+  class InvitationService @service {
+    function create @create
+  }
+  class InvitationRepository @repository {
+    function insert @insert
+  }
+  class MailService @mail {
+    function send @send
+  }
+}
+
+flow invite @invite {
+  actor Owner @owner
+  step @start Owner
+  interact @request Owner -> @create : "request invitation"
+  choice @account-state {
+    branch existing_user @existing when "The invitee already belongs to the trip." {
+      outcome already_member @already-member
+    }
+    branch new_user @new-user otherwise {
+      interact @save @create -> @insert : "store invitation"
+      interact @mail-request @create -> @send : "send invitation"
+      interact @deliver @send -> @email-provider : "deliver email"
+      outcome invitation_sent @invitation-sent
+    }
+  }
+}
+
+flow retry_delivery @retry-delivery {
+  actor Worker @worker
+  step @retry-start Worker
+  interact @retry-send Worker -> @send : "retry delivery"
+  interact @retry-provider @send -> @email-provider : "deliver email"
+  outcome delivery_requested @delivery-requested
+}
