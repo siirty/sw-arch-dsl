@@ -91,6 +91,11 @@ function kindOf(node: ts.Node): SymbolKind | undefined {
   return undefined;
 }
 
+function isAnonymousDefault(node: ts.Node): boolean {
+  return (ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node)) &&
+    !!ts.getModifiers(node)?.some(m => m.kind === ts.SyntaxKind.DefaultKeyword);
+}
+
 function canonicalSymbol(checker: ts.TypeChecker, symbol: ts.Symbol): ts.Symbol {
   return symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
 }
@@ -163,7 +168,7 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
   }
   function discover(node: ts.Node, file: ts.SourceFile, parent: string, segments: string[]): void {
     const kind = kindOf(node);
-    const name = kind && declarationName(node);
+    const name = kind && (declarationName(node) ?? (isAnonymousDefault(node) ? "default" : undefined));
     let owner = parent;
     let children = segments;
     if (kind && name) {
@@ -171,7 +176,10 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
       children = [...segments, name];
       const id = key(path, children);
       const nameNode = (node as ts.NamedDeclaration).name;
-      const symbol = nameNode ? checker.getSymbolAtLocation(nameNode) : undefined;
+      const module = checker.getSymbolAtLocation(file);
+      const symbol = nameNode ? checker.getSymbolAtLocation(nameNode)
+        : module && checker.getExportsOfModule(module).find(exp =>
+          exp.name === "default" && exp.declarations?.includes(node as ts.Declaration));
       // Overload declarations share one identity. Prefer the implementation span.
       if (!records.has(id)) {
         records.set(id, { value: {

@@ -25,7 +25,10 @@ test("discovers deterministic declarations, signatures, imports, heritage and ca
   const start = find(graph, "start", "src/main.ts");
   const main = find(graph, "src/main.ts", "src/main.ts");
   const source = find(graph, "src/service.ts", "src/service.ts");
+  const defaultFunction = find(graph, "default", "src/default.ts");
   assert.ok([service, base, repository, save, run, create, start, main, source].every(Boolean));
+  assert.equal(defaultFunction.kind, "function");
+  assert.equal(defaultFunction.exported, true);
   assert.equal(find(graph, "Result", "src/service.ts").kind, "type");
   assert.equal(find(graph, "Status", "src/service.ts").kind, "enum");
   assert.equal(save.kind, "method");
@@ -43,8 +46,9 @@ test("discovers deterministic declarations, signatures, imports, heritage and ca
   assert.ok(edge(graph, "calls", save, run));
   assert.ok(edge(graph, "calls", create, save));
   assert.ok(edge(graph, "calls", start, create));
+  assert.ok(edge(graph, "calls", start, defaultFunction));
   assert.deepEqual(graph.imports.filter(i => i.to).map(i => [i.from, i.to]),
-    [[main.id, source.id], [main.id, source.id]]);
+    [[main.id, find(graph, "src/default.ts", "src/default.ts").id], [main.id, source.id], [main.id, source.id]]);
   assert.ok(graph.imports.some(i => i.specifier === "node:fs" && !i.to));
   assert.equal(save.location.file, "src/service.ts");
   assert.ok(save.location.end.offset > save.location.start.offset);

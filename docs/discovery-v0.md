@@ -12,6 +12,7 @@ function, class, method, interface, enum, and type alias. Declaration nodes
 include source file, range, lexical symbol segments, export status, and callable
 signatures. Export status includes exports obtained through an ES module
 re-export. Public methods of exported classes/interfaces count as exported.
+Anonymous default-exported functions/classes use the lexical segment `default`.
 Overload declarations share a symbol ID and retain their overload signatures;
 the implementation declaration supplies the range when available.
 
