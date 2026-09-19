@@ -1,0 +1,78 @@
+// A multi-module review example for the hierarchical viewer.
+external EmailGateway @gateway {
+  doc "Transactional email provider outside the application boundary."
+}
+
+module Web @web {
+  doc "Receives trip requests and maps them to application commands."
+  source path "src/web"
+  class TripController @controller {
+    source symbol "TripController"
+    function createTrip @create-trip {
+      source symbol "createTrip"
+      doc "Checks the request and starts trip creation."
+      calls @trip-create @controller-to-service
+    }
+    function inviteMember @invite-member {
+      calls @invite-create @controller-to-invite
+    }
+  }
+  type Request @request
+}
+
+module Trips @trips {
+  doc "Owns trip state and membership."
+  source path "src/trips"
+  class TripService @trip-service {
+    doc "Applies trip rules before state is persisted."
+    function create @trip-create {
+      writes @trip-save @persist-trip
+      decision @trip-boundary "Keep membership in Trips" {
+        because "The invitation lifecycle can start before membership exists."
+      }
+    }
+    function addMember @add-member {
+      writes @member-save @persist-member
+    }
+  }
+  class TripRepository @trip-repo {
+    function saveTrip @trip-save
+    function saveMember @member-save
+  }
+  type Trip @trip
+  enum TripStatus @trip-status
+}
+
+module Invitations @invitations {
+  doc "Creates and redeems invitations without owning membership."
+  source path "src/invitations"
+  class InvitationService @invite-service {
+    function create @invite-create {
+      writes @invite-save @persist-invite
+      calls @mail-send @request-delivery
+    }
+    function accept @invite-accept {
+      calls @add-member @activate-membership
+    }
+  }
+  class InvitationRepository @invite-repo {
+    function save @invite-save
+  }
+  type Invitation @invitation
+}
+
+module Messaging @messaging {
+  source path "src/messaging"
+  class MailService @mail-service {
+    function send @mail-send {
+      uses @gateway @deliver-message
+    }
+  }
+  interface MailTransport @mail-transport
+}
+
+@web -> @trips : depends_on @web-trips
+@web -> @invitations : depends_on @web-invitations
+@invitations -> @trips : depends_on @invitations-trips
+@invitations -> @messaging : depends_on @invitations-messaging
+@messaging -> @gateway : depends_on @messaging-gateway

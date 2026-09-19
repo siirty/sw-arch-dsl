@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Architecture viewer</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="brand-mark">◇</span><div><strong>Architecture viewer</strong><small>Declared model · IR v0</small></div></div>
+    <div class="toolbar"><span id="summary"></span><button id="collapse" type="button">Collapse all</button><label class="upload">Open IR JSON<input id="upload" type="file" accept=".json,application/json"></label></div>
+  </header>
+  <main>
+    <section class="workspace" aria-label="Architecture graph">
+      <div class="hint">Select a node to inspect it. Use <b>+</b> to reveal its children. Scroll to explore.</div>
+      <div id="viewport" class="viewport"><div id="canvas" class="canvas"><svg id="edges" aria-hidden="true"></svg><div id="nodes"></div></div></div>
+      <div class="legend"><span><i class="key module"></i>Module</span><span><i class="key class"></i>Class / interface</span><span><i class="key function"></i>Function / method</span><span><i class="key external"></i>External</span><span>Arrows show declared relationships</span></div>
+    </section>
+    <aside id="inspector" aria-label="Node details" aria-live="polite"><div class="empty">Select a node to see its purpose, contracts, source mapping, and relationships.</div></aside>
+  </main>
+  <script type="module" src="/app.mjs"></script>
+</body>
+</html>

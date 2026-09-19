@@ -8,7 +8,7 @@
   "bin": {
     "swarch": "./scripts/swarch.mjs"
   },
-  "files": ["dist", "scripts/swarch.mjs"],
+  "files": ["dist", "scripts", "viewer"],
   "engines": {
     "node": ">=22"
   },

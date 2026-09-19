@@ -26,6 +26,8 @@ See [docs/vision.md](docs/vision.md) and [examples/invitation-flow.sg](examples/
   signatures/relationships, forbidden relationships, and coverage findings
 - [Named flow paths](examples/invitation-paths.sg) with explicit scenario
   interactions, exclusive choices, and terminal outcomes
+- Hierarchical browser viewer of the normalized model, with stable-ID selection,
+  collapse/expand, aggregated declared relationships, and an entity inspector
 
 The caller supplies the complete set of `.sg` files and repository-relative paths.
 The parser does not read files or discover imports:
@@ -107,6 +109,27 @@ See [conformance v0](docs/conformance-v0.md) for exact coverage, signature
 comparison rules, and the meaning of an unverified result. The example
 invitation model has illustrative source mappings and requires a corresponding
 TypeScript implementation before it can pass the checker.
+
+## Architecture viewer
+
+Build the package, then point the viewer at a `.sg` file or directory of model
+files. It parses the model once and serves its normalized IR to a local browser
+page. The server listens only on `127.0.0.1`; stop it with Ctrl+C.
+
+```sh
+npm run build
+node scripts/swarch.mjs view --project . --model examples/viewer-demo.sg
+```
+
+Open the printed URL. The example spans four modules and an external provider.
+Expand a node with `+`, select it to read its documentation, decisions, contracts,
+source mapping, and original inbound/outbound relationships. Selecting a related
+entity reveals its ancestors. The URL fragment records the selected stable ID;
+the **Open IR JSON** button can load another normalized v0 model in the browser.
+When endpoints are hidden, edges group the underlying relationships between
+their nearest visible ancestors; counts show grouped edges. Relationships wholly
+inside one collapsed node appear as an internal-link count. Flows, semantic diff,
+and source editing are separate follow-up features.
 
 ## Development
 
