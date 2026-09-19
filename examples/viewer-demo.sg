@@ -76,3 +76,30 @@ module Messaging @messaging {
 @invitations -> @trips : depends_on @invitations-trips
 @invitations -> @messaging : depends_on @invitations-messaging
 @messaging -> @gateway : depends_on @messaging-gateway
+
+flow invite_member @invite-flow {
+  actor Owner @flow-owner
+  step @flow-start Owner
+  interact @flow-request Owner -> @invite-member : "request invitation"
+  interact @flow-create @invite-member -> @invite-create : "create invitation"
+  choice @flow-account {
+    branch existing_member @flow-existing when "The invitee is already a member." {
+      outcome already_member @flow-already-member
+    }
+    branch new_member @flow-new otherwise {
+      interact @flow-save @invite-create -> @invite-save : "store invitation"
+      interact @flow-send @invite-create -> @mail-send : "request delivery"
+      interact @flow-deliver @mail-send -> @gateway : "deliver email"
+      outcome invitation_sent @flow-sent
+    }
+  }
+}
+
+flow create_trip @trip-flow {
+  actor Organizer @flow-organizer
+  step @trip-start Organizer
+  interact @trip-request Organizer -> @create-trip : "request trip"
+  interact @trip-command @create-trip -> @trip-create : "apply trip rules"
+  interact @trip-store @trip-create -> @trip-save : "persist trip"
+  outcome trip_created @trip-created
+}
