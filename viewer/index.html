@@ -11,11 +11,25 @@
     <div class="brand"><span class="brand-mark">◇</span><div><strong>Architecture viewer</strong><small>Declared model · IR v0</small></div></div>
     <div class="toolbar"><span id="summary"></span><button id="collapse" type="button">Collapse all</button><label class="upload">Open IR JSON<input id="upload" type="file" accept=".json,application/json"></label></div>
   </header>
+  <section id="flow-panel" class="flow-panel" aria-label="Declared behavior" hidden>
+    <div class="flow-toolbar">
+      <label>Flow <select id="flow-select" aria-label="Select a named flow"></select></label>
+      <div id="branch-controls" class="branch-controls"></div>
+      <div class="playback-controls">
+        <button id="previous" type="button" aria-label="Previous step">◀</button>
+        <button id="play" type="button" aria-label="Play or pause">Play</button>
+        <button id="next" type="button" aria-label="Next step">▶</button>
+        <span id="step-count" aria-live="polite"></span>
+      </div>
+    </div>
+    <div id="flow-timeline" class="flow-timeline" aria-label="Scenario steps"></div>
+    <div class="flow-note">Declared scenario · branch conditions are descriptive, not evaluated</div>
+  </section>
   <main>
     <section class="workspace" aria-label="Architecture graph">
       <div class="hint">Select a node to inspect it. Use <b>+</b> to reveal its children. Scroll to explore.</div>
       <div id="viewport" class="viewport"><div id="canvas" class="canvas"><svg id="edges" aria-hidden="true"></svg><div id="nodes"></div></div></div>
-      <div class="legend"><span><i class="key module"></i>Module</span><span><i class="key class"></i>Class / interface</span><span><i class="key function"></i>Function / method</span><span><i class="key external"></i>External</span><span>Arrows show declared relationships</span></div>
+      <div class="legend"><span><i class="key module"></i>Module</span><span><i class="key class"></i>Class / interface</span><span><i class="key function"></i>Function / method</span><span><i class="key external"></i>External</span><span>Gray arrows: declared relationships</span><span class="flow-legend">Orange arrows: selected scenario interactions</span></div>
     </section>
     <aside id="inspector" aria-label="Node details" aria-live="polite"><div class="empty">Select a node to see its purpose, contracts, source mapping, and relationships.</div></aside>
   </main>

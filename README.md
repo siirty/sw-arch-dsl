@@ -28,6 +28,8 @@ See [docs/vision.md](docs/vision.md) and [examples/invitation-flow.sg](examples/
   interactions, exclusive choices, and terminal outcomes
 - Hierarchical browser viewer of the normalized model, with stable-ID selection,
   collapse/expand, aggregated declared relationships, and an entity inspector
+- Named flow playback with manual branch choices, step navigation, and a distinct
+  scenario interaction overlay on the hierarchical graph
 
 The caller supplies the complete set of `.sg` files and repository-relative paths.
 The parser does not read files or discover imports:
@@ -56,6 +58,11 @@ existing actors/entities; it does not imply a static `calls` edge. A `choice`
 selects exactly one named branch by ID, and an `outcome name @id` ends that
 selected path. Branch `when` text is descriptive rather than executable. See
 [the flow contract](docs/dsl-v0.md#7-flows) for selection and continuation rules.
+`projectFlow(model, flowId, selections)` returns a deterministic ordered path,
+branch controls, participants, and explicit interactions for a selected flow.
+`selections` uses a choice ID mapped to a branch ID, or an optional branch ID
+mapped to `true`/`false`. The initial preview chooses the first authored choice
+alternative and skips optional branches; it does not evaluate prose conditions.
 
 ## TypeScript discovery
 
@@ -121,15 +128,21 @@ npm run build
 node scripts/swarch.mjs view --project . --model examples/viewer-demo.sg
 ```
 
-Open the printed URL. The example spans four modules and an external provider.
+Open the printed URL. The example spans four modules and an external provider,
+with two selectable behavioral flows. Select a flow and a branch, use the
+timeline or previous/next controls to step, or press Play/Pause to animate.
+Flow interactions are orange overlays, distinct from gray static relationships;
+actors are shown as flow-local cards. Unrelated nodes remain clickable but fade.
+Branch conditions are descriptive; the viewer never evaluates them.
 Expand a node with `+`, select it to read its documentation, decisions, contracts,
 source mapping, and original inbound/outbound relationships. Selecting a related
 entity reveals its ancestors. The URL fragment records the selected stable ID;
 the **Open IR JSON** button can load another normalized v0 model in the browser.
 When endpoints are hidden, edges group the underlying relationships between
 their nearest visible ancestors; counts show grouped edges. Relationships wholly
-inside one collapsed node appear as an internal-link count. Flows, semantic diff,
-and source editing are separate follow-up features.
+inside one collapsed node appear as an internal-link count. Flow endpoints
+inside collapsed nodes project to their visible ancestor, including self loops.
+Semantic diff and source editing are separate follow-up features.
 
 ## Development
 

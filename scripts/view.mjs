@@ -39,6 +39,7 @@ export async function serveViewer(args) {
     ["/app.mjs", ["viewer/app.mjs", "text/javascript; charset=utf-8"]],
     ["/style.css", ["viewer/style.css", "text/css; charset=utf-8"]],
     ["/projection.js", ["dist/src/view-projection.js", "text/javascript; charset=utf-8"]],
+    ["/flow-projection.js", ["dist/src/flow-projection.js", "text/javascript; charset=utf-8"]],
   ]);
   const server = createServer(async (request, response) => {
     const pathname = new URL(request.url ?? "/", "http://localhost").pathname;

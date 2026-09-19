@@ -1,4 +1,5 @@
 import { projectGraph } from "/projection.js";
+import { projectFlow } from "/flow-projection.js";
 
 const viewport = document.querySelector("#viewport");
 const canvas = document.querySelector("#canvas");
@@ -6,6 +7,10 @@ const nodeLayer = document.querySelector("#nodes");
 const edgeLayer = document.querySelector("#edges");
 const inspector = document.querySelector("#inspector");
 const summary = document.querySelector("#summary");
+const flowPanel = document.querySelector("#flow-panel");
+const flowSelect = document.querySelector("#flow-select");
+const branchControls = document.querySelector("#branch-controls");
+const timeline = document.querySelector("#flow-timeline");
 const svgNS = "http://www.w3.org/2000/svg";
 const width = 230;
 const column = 365;
@@ -13,6 +18,20 @@ const rowHeight = 116;
 let model;
 let selected = decodeURIComponent(location.hash.slice(1));
 const expanded = new Set();
+let flowId = "";
+let branchSelections = {};
+let stepIndex = 0;
+let timer;
+
+function pause() {
+  if (timer) clearInterval(timer);
+  timer = undefined;
+  document.querySelector("#play").textContent = "Play";
+}
+
+function targetId(target) {
+  return target.kind === "actor" ? target.actor : target.entity;
+}
 
 function element(tag, className, value) {
   const node = document.createElement(tag);
@@ -24,7 +43,8 @@ function section(title) {
   inspector.append(element("h2", "", title));
 }
 function named(id) {
-  return model.entities.find(entity => entity.id === id)?.name ?? id;
+  return model.entities.find(entity => entity.id === id)?.name
+    ?? model.flows?.find(flow => flow.id === flowId)?.actors.find(actor => actor.id === id)?.name ?? id;
 }
 function select(id, reveal = false) {
   if (reveal) {
@@ -42,6 +62,12 @@ function inspect() {
   inspector.replaceChildren();
   const entity = model.entities.find(item => item.id === selected);
   if (!entity) {
+    const actor = model.flows?.find(flow => flow.id === flowId)?.actors.find(item => item.id === selected);
+    if (actor) {
+      inspector.append(element("div", "eyebrow", "Flow actor"), element("h1", "", actor.name), element("div", "identifier", actor.id));
+      if (actor.documentation) inspector.append(element("p", "", actor.documentation));
+      return;
+    }
     inspector.append(element("div", "empty", "Select a node to see its purpose, contracts, source mapping, and relationships."));
     return;
   }
@@ -97,9 +123,95 @@ function inspect() {
   }
 }
 
+function renderFlowControls(playback) {
+  flowPanel.hidden = !model.flows?.length;
+  flowSelect.replaceChildren(new Option("Architecture only", ""));
+  for (const flow of model.flows ?? []) flowSelect.add(new Option(flow.name, flow.id));
+  flowSelect.value = flowId;
+  branchControls.replaceChildren();
+  timeline.replaceChildren();
+  if (!playback) {
+    document.querySelector("#previous").disabled = true;
+    document.querySelector("#next").disabled = true;
+    document.querySelector("#play").disabled = true;
+    document.querySelector("#step-count").textContent = "";
+    return;
+  }
+  document.querySelector("#play").disabled = false;
+  for (const control of playback.controls) {
+    const label = element("label", "branch-control", control.kind === "choice" ? `Choice ${control.id}` : control.options[0].name);
+    const select = element("select");
+    select.setAttribute("aria-label", `${control.kind === "choice" ? "Choose path" : "Optional path"} ${control.id}`);
+    if (control.kind === "optional") select.add(new Option("Skip", ""));
+    for (const option of control.options) {
+      const item = new Option(option.name + (option.otherwise ? " (otherwise)" : ""), option.id);
+      item.title = option.condition ?? option.name;
+      select.add(item);
+    }
+    select.value = control.selected ?? "";
+    select.addEventListener("change", () => {
+      pause();
+      branchSelections[control.id] = control.kind === "choice" ? select.value : Boolean(select.value);
+      stepIndex = 0;
+      render();
+    });
+    label.append(select);
+    const selectedOption = control.options.find(option => option.id === control.selected);
+    if (selectedOption?.condition) label.append(element("small", "branch-condition", selectedOption.condition));
+    branchControls.append(label);
+  }
+  document.querySelector("#previous").disabled = stepIndex === 0;
+  document.querySelector("#next").disabled = stepIndex === playback.steps.length - 1;
+  document.querySelector("#step-count").textContent = `${stepIndex + 1} / ${playback.steps.length}`;
+  for (const [index, step] of playback.steps.entries()) {
+    const label = step.kind === "interaction"
+      ? `${named(targetId(step.from))} → ${named(targetId(step.to))}: ${step.label}`
+      : step.kind === "visit" ? `Visit ${named(targetId(step.target))}`
+      : step.kind === "decision" ? `${step.label}: ${step.selected}` : `Outcome: ${step.label}`;
+    const button = element("button", `timeline-step ${index === stepIndex ? "current" : ""}`, `${index + 1}. ${label}`);
+    button.type = "button";
+    button.title = label;
+    button.setAttribute("aria-current", index === stepIndex ? "step" : "false");
+    button.addEventListener("click", () => { pause(); stepIndex = index; render(); });
+    timeline.append(button);
+  }
+  timeline.querySelector(".current")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+function flowLine(from, to, index, current) {
+  const a = from, b = to;
+  if (!a || !b) return;
+  const path = document.createElementNS(svgNS, "path");
+  path.setAttribute("class", `flow-edge${current ? " current" : ""}`);
+  if (a.x === b.x && a.y === b.y) {
+    const x = a.x + width - 25, y = a.y + 38;
+    path.setAttribute("d", `M ${x} ${y} C ${x + 90} ${y - 65}, ${x + 95} ${y + 65}, ${x} ${y + 22}`);
+  } else {
+    const forward = a.x <= b.x;
+    const x1 = a.x + (forward ? width : 0), x2 = b.x + (forward ? 0 : width);
+    const y1 = a.y + 38 + index * 5, y2 = b.y + 38 + index * 5;
+    const bend = Math.max(45, Math.abs(x2 - x1) * .45);
+    path.setAttribute("d", `M ${x1} ${y1} C ${x1 + (forward ? bend : -bend)} ${y1}, ${x2 - (forward ? bend : -bend)} ${y2}, ${x2} ${y2}`);
+  }
+  path.setAttribute("marker-end", "url(#arrow-flow)");
+  edgeLayer.append(path);
+}
+
 function render() {
   if (!model) return;
   const projection = projectGraph(model, expanded);
+  const playback = flowId ? projectFlow(model, flowId, branchSelections) : null;
+  if (playback) stepIndex = Math.min(stepIndex, playback.steps.length - 1);
+  renderFlowControls(playback);
+  const active = playback?.steps[stepIndex];
+  const visibleIds = new Set(projection.nodes.map(node => node.entity.id));
+  const representative = id => {
+    if (playback?.flow.actors.some(actor => actor.id === id)) return id;
+    return projection.ancestors.get(id)?.findLast(ancestor => visibleIds.has(ancestor));
+  };
+  const participants = new Set([...playback?.participants ?? []].map(representative));
+  const currentIds = new Set(active?.kind === "visit" ? [representative(targetId(active.target))]
+    : active?.kind === "interaction" ? [representative(targetId(active.from)), representative(targetId(active.to))] : []);
   summary.textContent = `${model.entities.length} entities · ${projection.nodes.length} visible · ${model.relationships.filter(r => r.kind !== "contains").length} links`;
   const byId = new Map(projection.nodes.map(node => [node.entity.id, node]));
   const children = new Map();
@@ -118,11 +230,12 @@ function render() {
       for (const id of kids) place(byId.get(id));
       y = (positions.get(kids[0]).y + positions.get(kids.at(-1)).y) / 2;
     } else y = 42 + nextRow++ * rowHeight;
-    positions.set(node.entity.id, { x: 48 + node.depth * column, y });
+    positions.set(node.entity.id, { x: 48 + (playback?.flow.actors.length ? 275 : 0) + node.depth * column, y });
   }
   for (const node of projection.nodes) if (!node.parent) place(node);
-  const graphWidth = Math.max(760, 330 + Math.max(0, ...projection.nodes.map(node => node.depth)) * column);
-  const graphHeight = Math.max(400, 115 + nextRow * rowHeight);
+  playback?.flow.actors.forEach((actor, index) => positions.set(actor.id, { x: 48, y: 42 + index * rowHeight }));
+  const graphWidth = Math.max(760, 330 + (playback?.flow.actors.length ? 275 : 0) + Math.max(0, ...projection.nodes.map(node => node.depth)) * column);
+  const graphHeight = Math.max(400, 115 + Math.max(nextRow, playback?.flow.actors.length ?? 0) * rowHeight);
   canvas.style.width = `${graphWidth}px`;
   canvas.style.height = `${graphHeight}px`;
   edgeLayer.setAttribute("viewBox", `0 0 ${graphWidth} ${graphHeight}`);
@@ -131,7 +244,7 @@ function render() {
   nodeLayer.replaceChildren();
   edgeLayer.replaceChildren();
   const defs = document.createElementNS(svgNS, "defs");
-  for (const [id, color] of [["arrow", "#a5b5c8"], ["arrow-active", "#3276d4"]]) {
+  for (const [id, color] of [["arrow", "#a5b5c8"], ["arrow-active", "#3276d4"], ["arrow-flow", "#d87522"]]) {
     const marker = document.createElementNS(svgNS, "marker");
     for (const [key, value] of Object.entries({ id, markerWidth: "8", markerHeight: "8", refX: "7", refY: "4", orient: "auto", markerUnits: "userSpaceOnUse" })) marker.setAttribute(key, value);
     const arrow = document.createElementNS(svgNS, "path");
@@ -149,22 +262,28 @@ function render() {
     const bend = Math.max(45, Math.abs(x2 - x1) * .45);
     const path = document.createElementNS(svgNS, "path");
     const active = selected === edge.from || selected === edge.to || edge.relationships.some(r => r.from === selected || r.to === selected);
-    path.setAttribute("class", `edge${active ? " active" : ""}`);
+    path.setAttribute("class", `edge${active ? " active" : ""}${playback ? " muted" : ""}`);
     path.setAttribute("d", `M ${x1} ${y1} C ${x1 + (forward ? bend : -bend)} ${y1}, ${x2 - (forward ? bend : -bend)} ${y2}, ${x2} ${y2}`);
     path.setAttribute("marker-end", `url(#arrow${active ? "-active" : ""})`);
     edgeLayer.append(path);
     const label = document.createElementNS(svgNS, "text");
-    label.setAttribute("class", "edge-label");
+    label.setAttribute("class", `edge-label${playback ? " muted" : ""}`);
     label.setAttribute("x", String((x1 + x2) / 2));
     label.setAttribute("y", String((y1 + y2) / 2 - 7));
     label.setAttribute("text-anchor", "middle");
     label.textContent = `${edge.kinds.join(" + ")}${edge.relationships.length > 1 ? ` ×${edge.relationships.length}` : ""}`;
     edgeLayer.append(label);
   }
+  if (playback) {
+    for (const [index, interaction] of playback.interactions.entries()) {
+      flowLine(positions.get(representative(targetId(interaction.from))), positions.get(representative(targetId(interaction.to))), index,
+        active?.id === interaction.id);
+    }
+  }
   for (const node of projection.nodes) {
     const { entity } = node;
     const at = positions.get(entity.id);
-    const card = element("div", `card ${entity.kind}${selected === entity.id ? " selected" : ""}`);
+    const card = element("div", `card ${entity.kind}${selected === entity.id ? " selected" : ""}${playback && !participants.has(entity.id) ? " muted" : ""}${currentIds.has(entity.id) ? " flow-current" : ""}`);
     card.style.left = `${at.x}px`;
     card.style.top = `${at.y}px`;
     card.dataset.id = entity.id;
@@ -184,8 +303,39 @@ function render() {
     }
     nodeLayer.append(card);
   }
+  for (const actor of playback?.flow.actors ?? []) {
+    const at = positions.get(actor.id);
+    const card = element("div", `card actor${participants.has(actor.id) ? "" : " muted"}${currentIds.has(actor.id) ? " flow-current" : ""}${selected === actor.id ? " selected" : ""}`);
+    card.style.left = `${at.x}px`; card.style.top = `${at.y}px`;
+    card.dataset.id = actor.id;
+    card.role = "button"; card.tabIndex = 0;
+    card.setAttribute("aria-label", `Flow actor ${actor.name}`);
+    card.append(element("span", "kind", "FLOW ACTOR"), element("span", "name", actor.name));
+    card.addEventListener("click", () => select(actor.id));
+    card.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(actor.id); } });
+    nodeLayer.append(card);
+  }
   inspect();
 }
+
+flowSelect.addEventListener("change", () => {
+  pause(); flowId = flowSelect.value; branchSelections = {}; stepIndex = 0; render();
+});
+document.querySelector("#previous").addEventListener("click", () => { pause(); stepIndex = Math.max(0, stepIndex - 1); render(); });
+document.querySelector("#next").addEventListener("click", () => { pause(); stepIndex++; render(); });
+document.querySelector("#play").addEventListener("click", () => {
+  if (timer) { pause(); return; }
+  const playback = flowId ? projectFlow(model, flowId, branchSelections) : null;
+  if (!playback) return;
+  if (stepIndex >= playback.steps.length - 1) stepIndex = 0;
+  document.querySelector("#play").textContent = "Pause";
+  render();
+  timer = setInterval(() => {
+    if (stepIndex >= playback.steps.length - 1) { pause(); return; }
+    stepIndex++; render();
+    if (stepIndex >= playback.steps.length - 1) pause();
+  }, 1200);
+});
 
 document.querySelector("#collapse").addEventListener("click", () => { expanded.clear(); render(); viewport.scrollTo(0, 0); });
 document.querySelector("#upload").addEventListener("change", async event => {
@@ -193,8 +343,8 @@ document.querySelector("#upload").addEventListener("change", async event => {
   if (!file) return;
   try {
     const candidate = JSON.parse(await file.text());
-    if (candidate.schemaVersion !== "0" || !Array.isArray(candidate.entities) || !Array.isArray(candidate.relationships)) throw new Error("Expected a normalized IR v0 JSON model.");
-    model = candidate; expanded.clear(); selected = ""; location.hash = ""; render();
+    if (candidate.schemaVersion !== "0" || !Array.isArray(candidate.entities) || !Array.isArray(candidate.relationships) || !Array.isArray(candidate.flows)) throw new Error("Expected a normalized IR v0 JSON model.");
+    pause(); model = candidate; expanded.clear(); selected = ""; flowId = model.flows[0]?.id ?? ""; branchSelections = {}; stepIndex = 0; location.hash = ""; render();
   } catch (error) { alert(`Could not open model: ${error.message}`); }
 });
 window.addEventListener("hashchange", () => {
@@ -205,6 +355,7 @@ try {
   const response = await fetch("/model.json");
   if (!response.ok) throw new Error("Model unavailable");
   model = await response.json();
+  flowId = model.flows[0]?.id ?? "";
   if (selected) {
     const projection = projectGraph(model, expanded);
     for (const ancestor of projection.ancestors.get(selected)?.slice(0, -1) ?? []) expanded.add(ancestor);
