@@ -1,0 +1,50 @@
+external EmailProvider {
+  doc "Delivers transactional email outside the application boundary."
+}
+
+module Invitations {
+  source "src/invitations"
+
+  class InvitationService {
+    source "InvitationService"
+
+    doc """
+    Coordinates invitation creation and acceptance.
+    Invitations are kept separate from trip membership because an invitation
+    can exist before the invitee becomes a member.
+    """
+
+    function create {
+      source "create"
+
+      input tripId: TripId
+      input email: Email
+      output Invitation
+
+      writes InvitationRepository
+      calls MailService.sendInvitation
+
+      decision "Store invitation tokens hashed" {
+        because "A database leak must not expose redeemable invitation tokens."
+      }
+    }
+  }
+
+  class InvitationRepository
+  class MailService
+}
+
+Invitations.MailService -> EmailProvider : depends_on
+
+flow invite_new_user {
+  actor Owner
+
+  Owner
+    -> Invitations.InvitationService.create
+    -> Invitations.InvitationRepository
+
+  branch new_user {
+    -> Invitations.MailService
+    -> EmailProvider
+  }
+}
