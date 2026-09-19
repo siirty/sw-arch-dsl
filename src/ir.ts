@@ -101,6 +101,14 @@ export interface Relationship extends Identified {
   readonly documentation?: string;
 }
 
+/** A prohibition, kept separate from asserted graph edges. */
+export interface ForbiddenRelationship extends Identified {
+  readonly kind: Exclude<RelationshipKind, "contains">;
+  readonly from: ModelId;
+  readonly to: ModelId;
+  readonly documentation?: string;
+}
+
 export interface Actor extends Identified {
   readonly name: string;
   readonly documentation?: string;
@@ -139,5 +147,7 @@ export interface ArchitectureModel {
   readonly schemaVersion: typeof IR_VERSION;
   readonly entities: readonly Entity[];
   readonly relationships: readonly Relationship[];
+  /** Omitted in v0 models with no prohibitions. */
+  readonly forbiddenRelationships?: readonly ForbiddenRelationship[];
   readonly flows: readonly Flow[];
 }

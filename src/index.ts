@@ -10,3 +10,7 @@ export type {
   DiscoveryResult, DiscoveryDiagnostic, ImplementationGraph, ImplementationSymbol,
   ImplementationEdge, ImplementationImport, ImplementationLocation, Signature, Parameter,
 } from "./discovery.js";
+export { checkConformance } from "./conformance.js";
+export type {
+  ConformanceCheck, ConformanceOptions, ConformanceResult, CheckStatus, Severity, VerificationClass,
+} from "./conformance.js";
