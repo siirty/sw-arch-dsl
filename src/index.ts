@@ -19,6 +19,8 @@ export type {
   ImplementationEdge, ImplementationImport, ImplementationLocation, Signature, Parameter,
 } from "./discovery.js";
 export { checkConformance } from "./conformance.js";
+export { listContractObligations, listTestObligations } from "./obligations.js";
+export type { ContractObligation } from "./obligations.js";
 export type {
   ConformanceCheck, ConformanceOptions, ConformanceResult, CheckStatus, Severity, VerificationClass,
 } from "./conformance.js";

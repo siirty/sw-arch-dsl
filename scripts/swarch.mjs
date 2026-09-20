@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 import { readdir, readFile, stat } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
-import { checkConformance, discoverTypeScript, parseModel } from "../dist/src/index.js";
+import { checkConformance, discoverTypeScript, listContractObligations, parseModel } from "../dist/src/index.js";
 
-const usage = "Usage: swarch check [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--unmodeled off|warning|error] [--cross-boundary off|warning|error] [--format text|json] | swarch diff --base REV --head REV [--project DIR] [--model FILE_OR_DIR] | swarch view [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--base REV --head REV]";
+const usage = "Usage: swarch check [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--unmodeled off|warning|error] [--cross-boundary off|warning|error] [--format text|json] | swarch obligations [--project DIR] [--model FILE_OR_DIR] [--format text|json] | swarch diff --base REV --head REV [--project DIR] [--model FILE_OR_DIR] | swarch view [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--base REV --head REV]";
 const args = process.argv.slice(2);
 if (args[0] === "diff") {
   const { runDiff } = await import("./diff.mjs");
@@ -12,15 +12,17 @@ if (args[0] === "diff") {
   const { serveViewer } = await import("./view.mjs");
   try { await serveViewer(args.slice(1)); }
   catch (error) { console.error(`view.input: ${error}`); process.exitCode = 2; }
-} else if (args[0] !== "check") {
+} else if (args[0] !== "check" && args[0] !== "obligations") {
   console.error(usage);
   process.exitCode = 2;
 } else {
+  const obligationMode = args[0] === "obligations";
   const flags = { project: ".", model: "architecture", tsconfig: "tsconfig.json", unmodeled: "warning", "cross-boundary": "warning", format: "text" };
   let invalid;
   for (let i = 1; i < args.length; i += 2) {
     const name = args[i]?.replace(/^--/, "");
-    if (!args[i]?.startsWith("--") || !Object.hasOwn(flags, name) || !args[i + 1]?.length) {
+    if (!args[i]?.startsWith("--") || !Object.hasOwn(flags, name) ||
+        (obligationMode && !["project", "model", "format"].includes(name)) || !args[i + 1]?.length) {
       invalid = `Unexpected option: ${args[i] ?? ""}`; break;
     }
     flags[name] = args[i + 1];
@@ -48,30 +50,43 @@ if (args[0] === "diff") {
         path: relative(root, path).split(sep).join("/"), content: await readFile(path, "utf8"),
       })));
       const parsed = parseModel(files);
-      const discovered = parsed.ok ? discoverTypeScript(root, flags.tsconfig) : undefined;
-      const result = parsed.ok && discovered?.ok
-        ? checkConformance(parsed.model, discovered.graph, {
-          unmodeledExports: flags.unmodeled, crossBoundaryImports: flags["cross-boundary"],
-        })
-        : undefined;
-      const diagnostics = result?.diagnostics ?? (parsed.ok ? discovered?.diagnostics ?? [] : parsed.diagnostics);
-      const exitCode = !parsed.ok || !discovered?.ok ? 2 : result?.ok ? 0 : 1;
-      if (flags.format === "json") {
-        console.log(JSON.stringify({ ok: exitCode === 0, exitCode, diagnostics, checks: result?.checks ?? [] }, null, 2));
-      } else {
-        for (const d of diagnostics) {
-          const where = d.modelLocation ?? d.location ?? d.sourceLocation;
-          const at = where ? `${where.file}:${where.start.line}:${where.start.column}: ` : "";
-          const source = d.modelLocation && d.sourceLocation
-            ? ` [source: ${d.sourceLocation.file}:${d.sourceLocation.start.line}:${d.sourceLocation.start.column}]` : "";
-          console.log(`${at}${d.severity ?? "error"} ${d.code}: ${d.message}${source}`);
+      if (obligationMode) {
+        if (!parsed.ok) {
+          if (flags.format === "json") console.log(JSON.stringify({ ok: false, exitCode: 2, diagnostics: parsed.diagnostics, obligations: [] }, null, 2));
+          else for (const diagnostic of parsed.diagnostics) console.error(`${diagnostic.location.file}:${diagnostic.location.start.line}:${diagnostic.location.start.column}: ${diagnostic.code}: ${diagnostic.message}`);
+          process.exitCode = 2;
+        } else {
+          const obligations = listContractObligations(parsed.model);
+          if (flags.format === "json") console.log(JSON.stringify({ ok: true, exitCode: 0, obligations }, null, 2));
+          else for (const item of obligations) console.log(`${item.id}\t${item.verificationClass}\t${item.kind}\t${item.statement}`);
+          process.exitCode = 0;
         }
-        if (result) console.log(`Conformance: ${result.ok ? "passed" : "failed"} (${result.checks.filter(c => c.status === "pass").length} verified; ${result.diagnostics.length} findings).`);
+      } else {
+        const discovered = parsed.ok ? discoverTypeScript(root, flags.tsconfig) : undefined;
+        const result = parsed.ok && discovered?.ok
+          ? checkConformance(parsed.model, discovered.graph, {
+            unmodeledExports: flags.unmodeled, crossBoundaryImports: flags["cross-boundary"],
+          })
+          : undefined;
+        const diagnostics = result?.diagnostics ?? (parsed.ok ? discovered?.diagnostics ?? [] : parsed.diagnostics);
+        const exitCode = !parsed.ok || !discovered?.ok ? 2 : result?.ok ? 0 : 1;
+        if (flags.format === "json") {
+          console.log(JSON.stringify({ ok: exitCode === 0, exitCode, diagnostics, checks: result?.checks ?? [] }, null, 2));
+        } else {
+          for (const d of diagnostics) {
+            const where = d.modelLocation ?? d.location ?? d.sourceLocation;
+            const at = where ? `${where.file}:${where.start.line}:${where.start.column}: ` : "";
+            const source = d.modelLocation && d.sourceLocation
+              ? ` [source: ${d.sourceLocation.file}:${d.sourceLocation.start.line}:${d.sourceLocation.start.column}]` : "";
+            console.log(`${at}${d.severity ?? "error"} ${d.code}: ${d.message}${source}`);
+          }
+          if (result) console.log(`Conformance: ${result.ok ? "passed" : "failed"} (${result.checks.filter(c => c.status === "pass").length} verified; ${result.diagnostics.length} findings).`);
+        }
+        process.exitCode = exitCode;
       }
-      process.exitCode = exitCode;
     } catch (error) {
-      if (flags.format === "json") console.log(JSON.stringify({ ok: false, exitCode: 2, diagnostics: [{ code: "check.input", message: String(error) }], checks: [] }));
-      else console.error(`check.input: ${error}`);
+      if (flags.format === "json") console.log(JSON.stringify({ ok: false, exitCode: 2, diagnostics: [{ code: `${args[0]}.input`, message: String(error) }], ...(obligationMode ? { obligations: [] } : { checks: [] }) }));
+      else console.error(`${args[0]}.input: ${error}`);
       process.exitCode = 2;
     }
   }

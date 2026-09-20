@@ -34,6 +34,8 @@ See [docs/vision.md](docs/vision.md) and [examples/invitation-flow.sg](examples/
   stable-ID classification and machine-readable JSON
 - Source drill-down from mapped viewer nodes, including symbol-level code changes
   between Git revisions and conformance errors for stale mappings
+- Deterministic [contract obligations](docs/contracts-v0.md) via
+  `listContractObligations`, `listTestObligations`, or `swarch obligations`
 
 The caller supplies the complete set of `.sg` files and repository-relative paths.
 The parser does not read files or discover imports:
