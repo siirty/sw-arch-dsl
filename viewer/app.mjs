@@ -168,15 +168,16 @@ function renderReview() {
 }
 document.querySelector("#review-head").addEventListener("click", () => setReviewSide("head"));
 document.querySelector("#review-base").addEventListener("click", () => setReviewSide("base"));
-function select(id, reveal = false) {
+function select(id, reveal = false, updateUrl = true) {
   reviewSelection = undefined;
-  if (selected !== id) { sourceOpenId = ""; sourceResult = undefined; sourceRequest++; }
+  const changed = selected !== id;
+  if (changed) { sourceOpenId = ""; sourceResult = undefined; sourceRequest++; }
   if (reveal) {
     const projection = projectGraph(model, expanded);
     for (const ancestor of projection.ancestors.get(id)?.slice(0, -1) ?? []) expanded.add(ancestor);
   }
   selected = id;
-  history.replaceState(null, "", `#${encodeURIComponent(id)}`);
+  if (updateUrl && changed) history.pushState(null, "", `#${encodeURIComponent(id)}`);
   render();
   if (reveal) revealCard(id);
 }
@@ -606,10 +607,12 @@ document.querySelector("#upload").addEventListener("change", async event => {
     expanded.clear(); selected = ""; flowId = model.flows[0]?.id ?? ""; branchSelections = {}; stepIndex = 0; location.hash = ""; render();
   } catch (error) { alert(`Could not open model: ${error.message}`); }
 });
-window.addEventListener("hashchange", () => {
+function navigateToHash() {
   const id = decodeURIComponent(location.hash.slice(1));
-  if (id !== selected && model) select(id, true);
-});
+  if (id !== selected && model) select(id, true, false);
+}
+window.addEventListener("popstate", navigateToHash);
+window.addEventListener("hashchange", navigateToHash);
 try {
   const response = await fetch("/model.json");
   if (!response.ok) throw new Error("Model unavailable");
