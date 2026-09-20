@@ -80,5 +80,6 @@ declared verification mechanism. Exit status is `0` for no error findings,
 `1` for conformance errors, or `2` for invalid input, model, or TypeScript
 project. Warnings do not change the exit status.
 
-The broader CI workflow, executable contract checks, and semantic model diff
-are separate follow-up issues.
+The CI command and semantic model diff are described in
+[CI integration](ci-check-v1.md). Contract evaluation remains unsupported;
+declared verification requests are never treated as evidence of success.
