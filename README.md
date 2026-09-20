@@ -139,6 +139,9 @@ node scripts/swarch.mjs view --project . --model examples/viewer-demo.sg
 Open the printed URL. The example spans four modules and an external provider,
 with two selectable behavioral flows. Select a flow and a branch, use the
 timeline or previous/next controls to step, or press Play/Pause to animate.
+Drag the graph background to pan, scroll over it to zoom around the pointer, or
+use the zoom controls to step in, step out, and reset to 100%. Drag cards to
+reposition them; the movement follows the pointer at any zoom level.
 Flow interactions are orange overlays, distinct from gray static relationships;
 actors are shown as flow-local cards. Unrelated nodes remain clickable but fade.
 Branch conditions are descriptive; the viewer never evaluates them.

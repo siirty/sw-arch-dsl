@@ -5,6 +5,7 @@ import { layoutGraph } from "/layout.mjs";
 
 const viewport = document.querySelector("#viewport");
 const canvas = document.querySelector("#canvas");
+const graph = document.querySelector("#graph");
 const nodeLayer = document.querySelector("#nodes");
 const edgeLayer = document.querySelector("#edges");
 const inspector = document.querySelector("#inspector");
@@ -18,6 +19,11 @@ const reviewChanges = document.querySelector("#review-changes");
 const reviewFindings = document.querySelector("#review-findings");
 const svgNS = "http://www.w3.org/2000/svg";
 const width = 230;
+const minZoom = 0.35;
+const maxZoom = 2.5;
+let zoom = 1;
+let graphWidth = 760;
+let graphHeight = 400;
 let model;
 let selected = decodeURIComponent(location.hash.slice(1));
 const expanded = new Set();
@@ -189,14 +195,44 @@ function select(id, reveal = false, updateUrl = true) {
 function revealCard(id) {
   const card = [...nodeLayer.querySelectorAll(".card")].find(item => item.dataset.id === id);
   if (!card) return;
-  const left = card.offsetLeft, top = card.offsetTop;
+  const left = card.offsetLeft * zoom, top = card.offsetTop * zoom;
   if (left < viewport.scrollLeft) viewport.scrollLeft = left - 25;
-  else if (left + card.offsetWidth > viewport.scrollLeft + viewport.clientWidth)
-    viewport.scrollLeft = left + card.offsetWidth - viewport.clientWidth + 25;
+  else if (left + card.offsetWidth * zoom > viewport.scrollLeft + viewport.clientWidth)
+    viewport.scrollLeft = left + card.offsetWidth * zoom - viewport.clientWidth + 25;
   if (top < viewport.scrollTop) viewport.scrollTop = top - 25;
-  else if (top + card.offsetHeight > viewport.scrollTop + viewport.clientHeight)
-    viewport.scrollTop = top + card.offsetHeight - viewport.clientHeight + 25;
+  else if (top + card.offsetHeight * zoom > viewport.scrollTop + viewport.clientHeight)
+    viewport.scrollTop = top + card.offsetHeight * zoom - viewport.clientHeight + 25;
 }
+function sizeGraph() {
+  graph.style.width = `${graphWidth}px`;
+  graph.style.height = `${graphHeight}px`;
+  graph.style.transform = `scale(${zoom})`;
+  canvas.style.width = `${graphWidth * zoom}px`;
+  canvas.style.height = `${graphHeight * zoom}px`;
+  document.querySelector("#zoom-level").textContent = `${Math.round(zoom * 100)}%`;
+  document.querySelector("#zoom-out").disabled = zoom <= minZoom;
+  document.querySelector("#zoom-in").disabled = zoom >= maxZoom;
+}
+function setZoom(value, clientX, clientY) {
+  const next = Math.round(Math.max(minZoom, Math.min(maxZoom, value)) * 1000) / 1000;
+  if (next === zoom) return;
+  const bounds = viewport.getBoundingClientRect();
+  const x = clientX === undefined ? viewport.clientWidth / 2 : clientX - bounds.left;
+  const y = clientY === undefined ? viewport.clientHeight / 2 : clientY - bounds.top;
+  const logicalX = (viewport.scrollLeft + x) / zoom;
+  const logicalY = (viewport.scrollTop + y) / zoom;
+  zoom = next;
+  sizeGraph();
+  viewport.scrollLeft = logicalX * zoom - x;
+  viewport.scrollTop = logicalY * zoom - y;
+}
+viewport.addEventListener("wheel", event => {
+  event.preventDefault();
+  setZoom(zoom * Math.exp(-event.deltaY * 0.001), event.clientX, event.clientY);
+}, { passive: false });
+document.querySelector("#zoom-in").addEventListener("click", () => setZoom(zoom * 1.25));
+document.querySelector("#zoom-out").addEventListener("click", () => setZoom(zoom / 1.25));
+document.querySelector("#zoom-reset").addEventListener("click", () => setZoom(1));
 function startDrag(event, id, layout, projection) {
   if (event.button !== 0 || event.target.closest(".toggle")) return;
   pause();
@@ -266,8 +302,9 @@ window.addEventListener("pointermove", event => {
     return;
   }
   if (!dragging || event.pointerId !== dragging.pointerId) return;
-  const dx = event.clientX - dragging.startX, dy = event.clientY - dragging.startY;
-  if (!dragging.moved && Math.hypot(dx, dy) < 5) return;
+  const screenDx = event.clientX - dragging.startX, screenDy = event.clientY - dragging.startY;
+  if (!dragging.moved && Math.hypot(screenDx, screenDy) < 5) return;
+  const dx = screenDx / zoom, dy = screenDy / zoom;
   if (!dragging.moved) viewport.setPointerCapture(event.pointerId);
   dragging.moved = true;
   nodeOffsets.set(dragging.id, {
@@ -603,9 +640,10 @@ function render() {
     from: representative(targetId(item.from)), to: representative(targetId(item.to)),
   })) ?? [], nodeOffsets);
   if (!cached) graphCache = { model, key, projection, playback, layout };
-  const { positions, boundaries, width: graphWidth, height: graphHeight } = layout;
-  canvas.style.width = `${graphWidth}px`;
-  canvas.style.height = `${graphHeight}px`;
+  const { positions, boundaries } = layout;
+  graphWidth = layout.width;
+  graphHeight = layout.height;
+  sizeGraph();
   edgeLayer.setAttribute("viewBox", `0 0 ${graphWidth} ${graphHeight}`);
   edgeLayer.setAttribute("width", graphWidth);
   edgeLayer.setAttribute("height", graphHeight);
@@ -685,7 +723,7 @@ function render() {
       button.addEventListener("click", event => {
         event.stopPropagation();
         const before = positions.get(entity.id);
-        const offsetX = before.x - viewport.scrollLeft, offsetY = before.y - viewport.scrollTop;
+        const offsetX = before.x * zoom - viewport.scrollLeft, offsetY = before.y * zoom - viewport.scrollTop;
         expanded.has(entity.id) ? expanded.delete(entity.id) : expanded.add(entity.id);
         if (!expanded.has(entity.id) && selected !== entity.id && projection.ancestors.get(selected)?.includes(entity.id)) {
           selected = entity.id;
@@ -694,7 +732,7 @@ function render() {
         graphCache = undefined;
         render();
         const after = [...nodeLayer.querySelectorAll(".card")].find(item => item.dataset.id === entity.id);
-        if (after) viewport.scrollTo(after.offsetLeft - offsetX, after.offsetTop - offsetY);
+        if (after) viewport.scrollTo(after.offsetLeft * zoom - offsetX, after.offsetTop * zoom - offsetY);
       });
       card.append(button);
     }

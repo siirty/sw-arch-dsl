@@ -9,7 +9,7 @@
 <body>
   <header>
     <div class="brand"><span class="brand-mark">◇</span><div><strong>Architecture viewer</strong><small>Declared model · IR v0</small></div></div>
-    <div class="toolbar"><span id="summary"></span><button id="collapse" type="button">Collapse all</button><button id="reset-layout" type="button">Reset layout</button><label class="upload">Open IR JSON<input id="upload" type="file" accept=".json,application/json"></label></div>
+    <div class="toolbar"><span id="summary"></span><div class="zoom-controls" role="group" aria-label="Graph zoom"><button id="zoom-out" type="button" aria-label="Zoom out">−</button><output id="zoom-level" aria-live="polite">100%</output><button id="zoom-in" type="button" aria-label="Zoom in">+</button><button id="zoom-reset" type="button" aria-label="Reset zoom">Reset</button></div><button id="collapse" type="button">Collapse all</button><button id="reset-layout" type="button">Reset layout</button><label class="upload">Open IR JSON<input id="upload" type="file" accept=".json,application/json"></label></div>
   </header>
   <section id="review-panel" class="review-panel" aria-label="Semantic review" hidden>
     <div class="review-heading"><div><strong>Semantic review</strong><span id="review-revisions"></span></div>
@@ -34,8 +34,8 @@
   </section>
   <main>
     <section class="workspace" aria-label="Architecture graph">
-      <div class="hint">Select a node to inspect it. Use <b>+</b> to reveal its children. Drag the background to move around the graph. Drag a node to rearrange it.</div>
-      <div id="viewport" class="viewport"><div id="canvas" class="canvas"><svg id="edges" aria-hidden="true"></svg><div id="nodes"></div></div></div>
+      <div class="hint">Select a node to inspect it. Use <b>+</b> to reveal its children. Drag the background to pan, scroll to zoom, or drag a node to rearrange it.</div>
+      <div id="viewport" class="viewport"><div id="canvas" class="canvas"><div id="graph" class="graph"><svg id="edges" aria-hidden="true"></svg><div id="nodes"></div></div></div></div>
       <div class="legend"><span><i class="key module"></i>Module</span><span><i class="key class"></i>Class / interface</span><span><i class="key function"></i>Function / method</span><span><i class="key external"></i>External</span><span class="review-legend" hidden>Outlined cards and blue arrows: model changes</span><span>Gray arrows: declared relationships</span><span class="flow-legend">Orange arrows: selected scenario interactions</span></div>
     </section>
     <aside id="inspector" aria-label="Node details" aria-live="polite"><div class="empty">Select a node to see its purpose, contracts, source mapping, and relationships.</div></aside>
