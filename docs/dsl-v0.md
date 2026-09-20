@@ -2,7 +2,8 @@
 
 Status: the v0 language and IR contract. Types, canonical serialization, parsing,
 TypeScript discovery, initial conformance checks, and named behavioral paths are
-implemented. Flow playback is implemented; contract verification is future work.
+implemented. Flow playback and contract obligation projection are implemented;
+contract verification requires evidence and is future work.
 
 ## 1. Model boundary
 
@@ -93,7 +94,7 @@ decision       = "decision", id, string, "{", "because", string, "}" ;
 contract       = "contract", contract_kind, id, string, "{", "verify",
                  ( "documentation" | mechanism, string, string ), "}" ;
 contract_kind  = "precondition" | "postcondition" | "invariant"
-               | "side_effect" | "failure" ;
+               | "side_effect" | "forbidden_effect" | "failure" ;
 mechanism      = "static" | "test" | "runtime" ;
 flow           = "flow", name, id, "{", [ doc ], { actor }, step, { flow_item }, "}" ;
 actor          = "actor", name, id, [ doc_block ] ;
@@ -231,8 +232,10 @@ For `static`, `test`, or `runtime`, the two nonempty strings are the check langu
 identifier and an expression in that language. They are opaque to the v0 parser.
 The example's `invitation-checks/v0` is illustrative; no engine implements it yet.
 Unknown languages are representable but cannot be reported as verified. A
-`documentation` variant has no check expression. Actual contract evaluation and
-test obligations are defined by #11. Branch conditions below remain prose and
+`documentation` variant has no check expression. `forbidden_effect` requires
+the absence of an effect, while `side_effect` requires its presence. See
+[contract obligations](contracts-v0.md) for the meanings of the kinds and the
+deterministic obligation projection. Branch conditions below remain prose and
 are distinct from these explicit verification requests.
 
 ## 7. Flows

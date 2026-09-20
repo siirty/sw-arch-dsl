@@ -76,7 +76,7 @@ export type Verification =
     };
 
 export interface Contract extends Identified {
-  readonly kind: "precondition" | "postcondition" | "invariant" | "side_effect" | "failure";
+  readonly kind: "precondition" | "postcondition" | "invariant" | "side_effect" | "forbidden_effect" | "failure";
   readonly statement: string;
   readonly verification: Verification;
 }

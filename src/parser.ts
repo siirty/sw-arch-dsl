@@ -42,7 +42,7 @@ interface DocumentAST { entities: EntityAST[]; edges: EdgeAST[]; flows: FlowAST[
 
 const entityKinds = new Set<EntityKind>(["external", "module", "class", "interface", "function", "method", "enum", "type"]);
 const relationKinds = new Set(["implements", "depends_on", "calls", "reads", "writes", "uses", "returns"]);
-const contractKinds = new Set(["precondition", "postcondition", "invariant", "side_effect", "failure"]);
+const contractKinds = new Set(["precondition", "postcondition", "invariant", "side_effect", "forbidden_effect", "failure"]);
 const builtins = new Set(["boolean", "string", "integer", "number", "bytes", "void", "unknown"]);
 const reserved = new Set([
   ...entityKinds, ...relationKinds, ...contractKinds, ...builtins,

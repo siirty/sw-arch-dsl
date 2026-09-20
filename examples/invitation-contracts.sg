@@ -1,0 +1,26 @@
+// Standalone illustration of contracts; check identifiers are opaque to the DSL.
+module Invitations @contract-invitations {
+  class InvitationService @contract-service {
+    function accept @accept-invitation {
+      input invitationId @accept-id: $string
+      input invitedUserId @accept-user: $string
+      output @accepted-membership: $string
+
+      contract precondition @pending-required "Only a pending invitation can be accepted." {
+        verify test "invitation-checks/v0" "pending_invitation_can_be_accepted"
+      }
+      contract failure @accepted-rejected "An already accepted invitation is rejected." {
+        verify test "invitation-checks/v0" "accepted_invitation_is_rejected"
+      }
+      contract postcondition @membership-belongs-to-invitee "The membership refers to the invited user." {
+        verify test "invitation-checks/v0" "membership_refers_to_invited_user"
+      }
+      contract forbidden_effect @no-unrelated-mail "Acceptance sends no unrelated email." {
+        verify test "invitation-checks/v0" "accept_sends_no_unrelated_email"
+      }
+      contract invariant @unique-membership "A user has at most one membership per trip." {
+        verify documentation
+      }
+    }
+  }
+}
