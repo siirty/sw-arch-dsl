@@ -61,3 +61,10 @@ main{height:auto;min-height:0;flex:1}
 .review-legend[hidden]{display:none}
 .edge.review-edge.muted{opacity:.14}
 @media(max-width:800px){.review-panel{padding:12px;max-height:45vh}.review-heading{flex-wrap:wrap}.review-columns{flex-direction:column}.review-columns>div{max-height:130px}}
+
+/* Keep the graph in its own viewport and pan it by dragging the background. */
+.viewport{overflow:hidden;cursor:grab;touch-action:none;overscroll-behavior:contain}
+.viewport.panning{cursor:grabbing}
+.workspace{min-height:0}
+body{height:100dvh}
+@media(max-width:800px){body{height:100dvh;min-height:0}main{flex:1;min-height:0}.workspace{flex:1;min-height:0}.viewport{flex:1;height:auto;min-height:0}aside{flex:0 0 28dvh;min-height:0}}
