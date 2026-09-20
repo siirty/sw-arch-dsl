@@ -434,11 +434,16 @@ function flowLine(from, to, index, current) {
     const x = a.x + width - 25, y = a.y + 38;
     path.setAttribute("d", `M ${x} ${y} C ${x + 90} ${y - 65}, ${x + 95} ${y + 65}, ${x} ${y + 22}`);
   } else {
-    const forward = a.x <= b.x;
-    const x1 = a.x + (forward ? width : 0), x2 = b.x + (forward ? 0 : width);
-    const y1 = a.y + 38 + index * 5, y2 = b.y + 38 + index * 5;
-    const bend = Math.max(45, Math.abs(x2 - x1) * .45);
-    path.setAttribute("d", `M ${x1} ${y1} C ${x1 + (forward ? bend : -bend)} ${y1}, ${x2 - (forward ? bend : -bend)} ${y2}, ${x2} ${y2}`);
+    const horizontal = Math.abs(a.x - b.x) > Math.abs(a.y - b.y);
+    const forward = horizontal ? a.x <= b.x : a.y <= b.y;
+    const x1 = horizontal ? a.x + (forward ? width : 0) : a.x + width / 2 + index * 4;
+    const x2 = horizontal ? b.x + (forward ? 0 : width) : b.x + width / 2 + index * 4;
+    const y1 = horizontal ? a.y + 38 + index * 5 : a.y + (forward ? 78 : 0);
+    const y2 = horizontal ? b.y + 38 + index * 5 : b.y + (forward ? 0 : 78);
+    const bend = Math.max(35, (horizontal ? Math.abs(x2 - x1) : Math.abs(y2 - y1)) * .45);
+    path.setAttribute("d", horizontal
+      ? `M ${x1} ${y1} C ${x1 + (forward ? bend : -bend)} ${y1}, ${x2 - (forward ? bend : -bend)} ${y2}, ${x2} ${y2}`
+      : `M ${x1} ${y1} C ${x1} ${y1 + (forward ? bend : -bend)}, ${x2} ${y2 - (forward ? bend : -bend)}, ${x2} ${y2}`);
   }
   path.setAttribute("marker-end", "url(#arrow-flow)");
   edgeLayer.append(path);
