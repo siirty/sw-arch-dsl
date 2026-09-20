@@ -1,0 +1,8 @@
+module Greeting @greeting-module {
+  source path "src/greet.ts"
+  function greet @greet {
+    source symbol "greet"
+    input name @name: $string
+    output @message: $string
+  }
+}
