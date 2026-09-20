@@ -36,6 +36,8 @@ See [docs/vision.md](docs/vision.md) and [examples/invitation-flow.sg](examples/
   between Git revisions and conformance errors for stale mappings
 - Deterministic [contract obligations](docs/contracts-v0.md) via
   `listContractObligations`, `listTestObligations`, or `swarch obligations`
+- [CI integrity check](docs/ci-check-v1.md) with versioned JSON output,
+  configurable coverage severity, and an explicit required-obligation gate
 
 The caller supplies the complete set of `.sg` files and repository-relative paths.
 The parser does not read files or discover imports:

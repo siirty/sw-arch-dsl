@@ -66,8 +66,10 @@ node /path/to/sw-arch-dsl/scripts/swarch.mjs check \
 Or install/link the package and run `swarch check`. `--model` accepts a file
 or directory containing `.sg` files; directories are traversed recursively.
 `--unmodeled off|warning|error` and `--cross-boundary off|warning|error`
-control coverage findings. `--format json` emits `{ ok, exitCode, diagnostics,
-checks }` for tools. Text output includes the model location and, where
+control coverage findings. `--format json` emits a versioned envelope with
+`{ schemaVersion, ok, exitCode, diagnostics, checks, obligations }` for tools.
+See [CI integration](ci-check-v1.md) for the complete output contract and
+`--require-obligations` policy. Text output includes the model location and, where
 available, the observed source location. A missing mapping has no observed
 source location to report.
 
@@ -80,5 +82,6 @@ declared verification mechanism. Exit status is `0` for no error findings,
 `1` for conformance errors, or `2` for invalid input, model, or TypeScript
 project. Warnings do not change the exit status.
 
-The broader CI workflow, executable contract checks, and semantic model diff
-are separate follow-up issues.
+The CI command and semantic model diff are described in
+[CI integration](ci-check-v1.md). Contract evaluation remains unsupported;
+declared verification requests are never treated as evidence of success.

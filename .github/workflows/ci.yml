@@ -20,3 +20,11 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: npm test
+      - name: Check architecture fixture
+        run: >-
+          node scripts/swarch.mjs check
+          --project tests/fixtures/ci-check
+          --model architecture
+          --unmodeled error
+          --cross-boundary error
+          --format json
