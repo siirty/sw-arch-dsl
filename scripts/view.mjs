@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { readFile, readdir, stat } from "node:fs/promises";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseModel, formatDiagnostic } from "../dist/src/index.js";
+import { parseModel, formatDiagnostic, diffModels } from "../dist/src/index.js";
 import { createSourceResolver } from "./source.mjs";
 
 const packageRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -39,18 +39,30 @@ export async function serveViewer(args) {
     tsconfig: flags.tsconfig, modelPath: relative(root, modelPath).split(sep).join("/"),
     base: flags.base, head: flags.head,
   });
+  const review = source.review && JSON.stringify({
+    base: source.review.base, head: source.review.head,
+    baseModel: source.review.previous,
+    diff: diffModels(source.review.previous, result.model),
+    conformance: source.conformance,
+  });
   const resources = new Map([
     ["/", ["viewer/index.html", "text/html; charset=utf-8"]],
     ["/app.mjs", ["viewer/app.mjs", "text/javascript; charset=utf-8"]],
     ["/style.css", ["viewer/style.css", "text/css; charset=utf-8"]],
     ["/projection.js", ["dist/src/view-projection.js", "text/javascript; charset=utf-8"]],
     ["/flow-projection.js", ["dist/src/flow-projection.js", "text/javascript; charset=utf-8"]],
+    ["/review-projection.js", ["dist/src/review-projection.js", "text/javascript; charset=utf-8"]],
   ]);
   const server = createServer(async (request, response) => {
     const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
     if (pathname === "/model.json") {
       response.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
       response.end(model); return;
+    }
+    if (pathname === "/review.json") {
+      if (!review) { response.writeHead(404); response.end("Not in review mode"); return; }
+      response.writeHead(200, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff" });
+      response.end(review); return;
     }
     if (pathname === "/source") {
       const id = new URL(request.url ?? "/", "http://localhost").searchParams.get("id") ?? "";

@@ -33,6 +33,23 @@ async function blob(root, sha, path) {
   }
 }
 
+/** Historical mappings can name a directory; find the declaration in its tracked TypeScript files. */
+async function previousDeclaration(root, sha, entity) {
+  if (!entity?.source) return null;
+  const path = entity.source.path;
+  const paths = (await git(root, "ls-tree", "-r", "-z", "--name-only", sha, "--", `:(literal)${path}`))
+    .split("\0").filter(item => /\.(?:[cm]?ts|tsx)$/.test(item));
+  const matches = [];
+  for (const candidate of paths) {
+    const text = await blob(root, sha, candidate);
+    if (text === null) continue;
+    const range = findDeclaration(text, candidate, entity.source.symbol, entity.kind);
+    if (range) matches.push({ path: candidate, text, range });
+  }
+  if (matches.length > 1) throw new Error(`Base mapping for @${entity.id} resolves to multiple declarations.`);
+  return matches[0] ?? null;
+}
+
 async function modelAt(root, sha, modelPath) {
   const paths = (await git(root, "ls-tree", "-r", "-z", "--name-only", sha, "--", `:(literal)${modelPath}`))
     .split("\0").filter(path => path.endsWith(".sg"));
@@ -133,7 +150,10 @@ export async function createSourceResolver(root, model, { tsconfig = "tsconfig.j
     review = { base: baseSha, head: headSha, previous };
   }
   const discovered = discoverTypeScript(root, tsconfig);
-  const checks = discovered.ok ? checkConformance(model, discovered.graph).checks : [];
+  const conformance = discovered.ok
+    ? checkConformance(model, discovered.graph)
+    : { ok: false, checks: [], diagnostics: discovered.diagnostics, discoveryFailed: true };
+  const checks = conformance.checks;
   const fileText = new Map();
   if (discovered.ok && !review) {
     await Promise.all([...new Set(discovered.graph.symbols.map(item => item.path))].map(async path => {
@@ -168,16 +188,16 @@ export async function createSourceResolver(root, model, { tsconfig = "tsconfig.j
     const output = { id, path, kind: found.kind, range, lines: linesOf(text, range) };
     if (review) {
       const oldEntity = review.previous.entities.find(item => item.id === id);
-      const oldPath = oldEntity?.source?.path ?? path;
-      const oldText = await blob(root, review.base, oldPath);
-      const oldRange = oldText === null ? null : findDeclaration(oldText, oldPath, oldEntity?.source?.symbol ?? found.symbols, oldEntity?.kind ?? found.kind);
-      const changes = await changedLines(oldText, text, oldRange, range);
+      const previous = await previousDeclaration(root, review.base, oldEntity);
+      const oldPath = previous?.path ?? oldEntity?.source?.path ?? path;
+      const oldRange = previous?.range ?? null;
+      const changes = await changedLines(previous?.text ?? null, text, oldRange, range);
       output.review = { base: review.base, head: review.head, basePath: oldPath, baseRange: oldRange,
         status: !oldRange ? "added" : oldPath !== path ? "moved" : changes.length ? "changed" : "unchanged", changes };
     }
     return output;
   }
-  return { review: review && { base: review.base, head: review.head }, async get(id) {
+  return { review, conformance, async get(id) {
     if (!cache.has(id)) cache.set(id, source(id).catch(error => ({ error: { code: "source.input", message: error.message } })));
     return cache.get(id);
   } };

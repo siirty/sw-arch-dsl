@@ -161,11 +161,28 @@ node scripts/swarch.mjs view --project . --model architecture \
 ```
 
 The viewer resolves symbols against the checked-out head and reads both versions
-from Git. The source panel shows changed lines within each selected class,
+from Git. A review summary appears above the graph with added, modified and
+removed entities, relationships, forbidden relationships, containment moves,
+and affected flows. Selecting a change opens its node, relationship details,
+or flow playback. The head graph marks changed entities and relationships and
+counts affected descendants of collapsed nodes. Switch to **Base model** to
+inspect removed nodes and their original hierarchy; **Head model** returns to
+the proposed architecture. The inspector shows field-level before/after values,
+documentation and decisions. Conformance errors, warnings and unverified checks
+appear in the summary and on head model nodes before source is opened. A failed
+TypeScript discovery is reported as unavailable, never as a passing check.
+
+The source panel shows changed lines within each selected head class,
 function, or method; unrelated edits in the same file are excluded. It reports
 an added symbol if it cannot find that symbol at the base revision. For moved
 files, keep the model entity's stable ID and update its source path in the head
-model so the base and head mappings can be paired. This view does not edit code.
+model so the base and head mappings can be paired. Historical directory source
+mappings are searched for a unique declaration in tracked TypeScript files.
+The source drill-down is available on the head model. Semantic diff describes
+declared changes, flow playback illustrates authored scenarios, and conformance
+checks only the supported static relationships; a model without changes does
+not establish that code is unchanged. Contracts remain unverified until their
+requested verification mechanism is implemented. This view does not edit code.
 
 ## Semantic diff
 

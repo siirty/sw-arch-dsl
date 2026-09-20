@@ -1,5 +1,6 @@
 import { projectGraph } from "/projection.js";
 import { projectFlow } from "/flow-projection.js";
+import { projectReview } from "/review-projection.js";
 
 const viewport = document.querySelector("#viewport");
 const canvas = document.querySelector("#canvas");
@@ -11,6 +12,9 @@ const flowPanel = document.querySelector("#flow-panel");
 const flowSelect = document.querySelector("#flow-select");
 const branchControls = document.querySelector("#branch-controls");
 const timeline = document.querySelector("#flow-timeline");
+const reviewPanel = document.querySelector("#review-panel");
+const reviewChanges = document.querySelector("#review-changes");
+const reviewFindings = document.querySelector("#review-findings");
 const svgNS = "http://www.w3.org/2000/svg";
 const width = 230;
 const column = 365;
@@ -26,6 +30,10 @@ let sourceOpenId = "";
 let sourceResult;
 let sourceRequest = 0;
 let serverModel = true;
+let review;
+let headModel;
+let reviewSide = "head";
+let reviewSelection;
 
 function pause() {
   if (timer) clearInterval(timer);
@@ -50,7 +58,119 @@ function named(id) {
   return model.entities.find(entity => entity.id === id)?.name
     ?? model.flows?.find(flow => flow.id === flowId)?.actors.find(actor => actor.id === id)?.name ?? id;
 }
+function displayName(item) { return item?.name ?? item?.id ?? "unknown"; }
+function changeLabel(group, change) {
+  const value = change.after ?? change.before;
+  if (group === "relationships" || group === "forbiddenRelationships")
+    return `${value.kind} · ${value.from} → ${value.to}`;
+  return displayName(value);
+}
+function changeDetail(group, change) {
+  const value = change.after ?? change.before;
+  return group === "entities" ? `${value.kind} · @${change.id}`
+    : group === "flows" ? `flow · @${change.id}` : `@${change.id}`;
+}
+function setReviewSide(side) {
+  if (!review) return;
+  pause(); reviewSide = side;
+  model = side === "base" ? review.baseModel : headModel;
+  selected = ""; reviewSelection = undefined; location.hash = "";
+  sourceOpenId = ""; sourceResult = undefined; sourceRequest++;
+  expanded.clear(); flowId = ""; branchSelections = {}; stepIndex = 0;
+  renderReview(); render();
+}
+function openReviewItem(group, change) {
+  const side = change.change === "removed" ? "base" : "head";
+  if (reviewSide !== side) setReviewSide(side);
+  if (group === "entities") { select(change.id, true); return; }
+  if (group === "flows") {
+    pause(); selected = ""; reviewSelection = { group, change };
+    flowId = change.id; branchSelections = {}; stepIndex = 0; render();
+    flowPanel.scrollIntoView({ block: "nearest" }); return;
+  }
+  reviewSelection = { group, change };
+  selected = ""; location.hash = ""; render();
+}
+function appendChangeDetails(group, change) {
+  inspector.append(element("h2", "", `Model change · ${change.change}${change.documentationOnly ? " · prose only" : ""}`));
+  if (change.change !== "modified") return;
+  for (const field of change.fields ?? []) {
+    const box = element("div", "review-field");
+    box.append(element("strong", "", field));
+    for (const [label, snapshot] of [["Base", change.before], ["Head", change.after]]) {
+      const value = snapshot?.[field];
+      const line = element("pre", "", `${label}: ${value === undefined ? "(absent)" : JSON.stringify(value, null, 2)}`);
+      box.append(line);
+    }
+    inspector.append(box);
+  }
+  if (group === "flows" && change.affectedStepIds?.length)
+    inspector.append(element("p", "", `Affected steps: ${change.affectedStepIds.join(", ")}`));
+}
+function reviewEntry(label, detail, className, action) {
+  const button = element("button", `review-entry ${className}`, label);
+  button.type = "button";
+  button.append(element("small", "", detail));
+  button.addEventListener("click", action);
+  return button;
+}
+function renderReview() {
+  reviewPanel.hidden = !review;
+  document.querySelector(".review-legend").hidden = !review;
+  if (!review) return;
+  document.querySelector("#review-revisions").textContent = `${review.base.slice(0, 12)} → ${review.head.slice(0, 12)}`;
+  for (const side of ["head", "base"])
+    document.querySelector(`#review-${side}`).setAttribute("aria-pressed", String(side === reviewSide));
+  const diff = review.diff;
+  const changes = [diff.entities, diff.relationships, diff.forbiddenRelationships, diff.flows];
+  const count = changes.reduce((sum, items) => sum + items.length, 0);
+  const findings = review.conformance.checks.filter(check => check.status !== "pass");
+  const errors = findings.filter(check => check.status === "fail" && check.severity === "error").length;
+  const warnings = findings.filter(check => check.status === "fail" && check.severity === "warning").length;
+  const unverified = findings.filter(check => check.status === "unverified").length;
+  const stats = [
+    `${count} changed items`, `${diff.entities.length} nodes`,
+    `${diff.relationships.length + diff.forbiddenRelationships.length} relationships`,
+    `${diff.flows.length} flows`, `${diff.containmentMoves.length} moves`,
+    review.conformance.discoveryFailed ? "Conformance unavailable" : `${errors} errors`,
+    `${warnings} warnings`, `${unverified} unverified`,
+  ];
+  document.querySelector("#review-summary").replaceChildren(...stats.map(stat => element("span", "review-stat", stat)));
+  reviewChanges.replaceChildren(element("h2", "", "Declared changes"));
+  for (const [group, items] of [["entities", diff.entities], ["relationships", diff.relationships],
+    ["forbiddenRelationships", diff.forbiddenRelationships], ["flows", diff.flows]]) {
+    for (const change of items) reviewChanges.append(reviewEntry(
+      `${change.change} ${changeLabel(group, change)}`, changeDetail(group, change), change.change,
+      () => openReviewItem(group, change)));
+  }
+  for (const move of diff.containmentMoves) reviewChanges.append(reviewEntry(
+    `moved ${headModel.entities.find(entity => entity.id === move.entityId)?.name ?? move.entityId}`,
+    `${move.fromParent ?? "root"} → ${move.toParent ?? "root"}`, "changed",
+    () => openReviewItem("entities", diff.entities.find(item => item.id === move.entityId)
+      ?? { id: move.entityId, change: "modified", fields: [], before: review.baseModel.entities.find(item => item.id === move.entityId),
+        after: headModel.entities.find(item => item.id === move.entityId) })));
+  if (!count && !diff.containmentMoves.length) reviewChanges.append(element("p", "review-note", "No declared model changes. Implementation changes may still exist."));
+  reviewFindings.replaceChildren(element("h2", "", "Head conformance"));
+  if (review.conformance.discoveryFailed) {
+    for (const diagnostic of review.conformance.diagnostics)
+      reviewFindings.append(element("p", "review-entry fail", `Discovery failed · ${diagnostic.message}`));
+  } else if (!findings.length) reviewFindings.append(element("p", "review-note", "No conformance findings within static coverage."));
+  for (const check of findings) reviewFindings.append(reviewEntry(
+    `${check.status} · ${check.message}`, `${check.verification} · ${check.code} · @${check.subject}`,
+    check.status, () => {
+      if (reviewSide !== "head") setReviewSide("head");
+      const entity = headModel.entities.find(item => item.id === check.subject || item.contracts.some(c => c.id === check.subject));
+      if (entity) select(entity.id, true);
+      else {
+        const relation = [...(headModel.relationships ?? []), ...(headModel.forbiddenRelationships ?? [])].find(item => item.id === check.subject);
+        reviewSelection = { check, relation }; selected = ""; location.hash = ""; render();
+      }
+    }));
+}
+document.querySelector("#review-head").addEventListener("click", () => setReviewSide("head"));
+document.querySelector("#review-base").addEventListener("click", () => setReviewSide("base"));
 function select(id, reveal = false) {
+  reviewSelection = undefined;
   if (selected !== id) { sourceOpenId = ""; sourceResult = undefined; sourceRequest++; }
   if (reveal) {
     const projection = projectGraph(model, expanded);
@@ -125,6 +245,32 @@ function sourceDetails(id) {
 }
 function inspect() {
   inspector.replaceChildren();
+  if (reviewSelection) {
+    if (reviewSelection.check) {
+      const check = reviewSelection.check;
+      inspector.append(element("div", "eyebrow", "Conformance finding"), element("h1", "", check.code),
+        element("p", "", check.message), element("p", "identifier", `${check.status} · ${check.verification} · @${check.subject}`));
+      for (const id of reviewSelection.relation ? [reviewSelection.relation.from, reviewSelection.relation.to] : []) {
+        const button = element("button", "relation", `Open ${named(id)}`);
+        button.type = "button"; button.addEventListener("click", () => select(id, true)); inspector.append(button);
+      }
+      return;
+    }
+    const { group, change } = reviewSelection;
+    inspector.append(element("div", "eyebrow", group), element("h1", "", changeLabel(group, change)),
+      element("div", "identifier", change.id));
+    appendChangeDetails(group, change);
+    const edge = change.after ?? change.before;
+    if (group === "relationships" || group === "forbiddenRelationships") {
+      for (const id of [edge.from, edge.to]) {
+        const button = element("button", "relation", `Open ${named(id)}`);
+        button.type = "button";
+        button.addEventListener("click", () => select(id, true));
+        inspector.append(button);
+      }
+    }
+    return;
+  }
   const entity = model.entities.find(item => item.id === selected);
   if (!entity) {
     const actor = model.flows?.find(flow => flow.id === flowId)?.actors.find(item => item.id === selected);
@@ -138,10 +284,25 @@ function inspect() {
   }
   inspector.append(element("div", "eyebrow", entity.kind), element("h1", "", entity.name), element("div", "identifier", entity.id));
   if (entity.documentation) inspector.append(element("p", "", entity.documentation));
+  if (review) {
+    const change = review.diff.entities.find(item => item.id === entity.id);
+    if (change && (reviewSide === "head" ? change.change !== "removed" : change.change !== "added"))
+      appendChangeDetails("entities", change);
+    const move = review.diff.containmentMoves.find(item => item.entityId === entity.id);
+    if (move) inspector.append(element("p", "", `Containment: ${move.fromParent ?? "root"} → ${move.toParent ?? "root"}`));
+    if (reviewSide === "head") {
+      const subjects = new Set([entity.id, ...entity.contracts.map(contract => contract.id)]);
+      const checks = review.conformance.checks.filter(check => subjects.has(check.subject));
+      section("Verification · head");
+      if (!checks.length) inspector.append(element("p", "", review.conformance.discoveryFailed
+        ? "Discovery failed; conformance could not run." : "No checks for this node; no verification claim."));
+      for (const check of checks) inspector.append(element("p", "", `${check.status} · ${check.verification} · ${check.message}`));
+    }
+  }
   if (entity.source) {
     section("Source mapping");
     inspector.append(element("div", "code", entity.source.path + (entity.source.symbol.length ? ` → ${entity.source.symbol.join(".")}` : "")));
-    if (serverModel) {
+    if (serverModel && reviewSide === "head") {
       const button = element("button", "source-open", "Open implementation");
       button.type = "button";
       button.addEventListener("click", () => openSource(entity.id));
@@ -272,6 +433,7 @@ function flowLine(from, to, index, current) {
 function render() {
   if (!model) return;
   const projection = projectGraph(model, expanded);
+  const marks = review ? projectReview(model, review.diff, reviewSide) : null;
   const playback = flowId ? projectFlow(model, flowId, branchSelections) : null;
   if (playback) stepIndex = Math.min(stepIndex, playback.steps.length - 1);
   renderFlowControls(playback);
@@ -284,7 +446,7 @@ function render() {
   const participants = new Set([...playback?.participants ?? []].map(representative));
   const currentIds = new Set(active?.kind === "visit" ? [representative(targetId(active.target))]
     : active?.kind === "interaction" ? [representative(targetId(active.from)), representative(targetId(active.to))] : []);
-  summary.textContent = `${model.entities.length} entities · ${projection.nodes.length} visible · ${model.relationships.filter(r => r.kind !== "contains").length} links`;
+  summary.textContent = `${review ? `${reviewSide} · ` : ""}${model.entities.length} entities · ${projection.nodes.length} visible · ${model.relationships.filter(r => r.kind !== "contains").length} links`;
   const byId = new Map(projection.nodes.map(node => [node.entity.id, node]));
   const children = new Map();
   for (const node of projection.nodes) {
@@ -334,7 +496,8 @@ function render() {
     const bend = Math.max(45, Math.abs(x2 - x1) * .45);
     const path = document.createElementNS(svgNS, "path");
     const active = selected === edge.from || selected === edge.to || edge.relationships.some(r => r.from === selected || r.to === selected);
-    path.setAttribute("class", `edge${active ? " active" : ""}${playback ? " muted" : ""}`);
+    const changed = edge.relationships.some(relation => marks?.relationships.has(relation.id));
+    path.setAttribute("class", `edge${active ? " active" : ""}${playback ? " muted" : ""}${changed ? ` review-edge${reviewSide === "base" ? " review-edge-removed" : ""}` : ""}`);
     path.setAttribute("d", `M ${x1} ${y1} C ${x1 + (forward ? bend : -bend)} ${y1}, ${x2 - (forward ? bend : -bend)} ${y2}, ${x2} ${y2}`);
     path.setAttribute("marker-end", `url(#arrow${active ? "-active" : ""})`);
     edgeLayer.append(path);
@@ -355,13 +518,19 @@ function render() {
   for (const node of projection.nodes) {
     const { entity } = node;
     const at = positions.get(entity.id);
-    const card = element("div", `card ${entity.kind}${selected === entity.id ? " selected" : ""}${playback && !participants.has(entity.id) ? " muted" : ""}${currentIds.has(entity.id) ? " flow-current" : ""}`);
+    const change = marks?.nodes.get(entity.id);
+    const card = element("div", `card ${entity.kind}${selected === entity.id ? " selected" : ""}${playback && !participants.has(entity.id) ? " muted" : ""}${currentIds.has(entity.id) ? " flow-current" : ""}${change ? ` review-${change}` : ""}`);
     card.style.left = `${at.x}px`;
     card.style.top = `${at.y}px`;
     card.dataset.id = entity.id;
     card.role = "button"; card.tabIndex = 0;
     card.setAttribute("aria-label", `${entity.kind} ${entity.name}`);
     card.append(element("span", "kind", entity.kind), element("span", "name", entity.name));
+    if (change || marks?.related.has(entity.id) || marks?.descendants.has(entity.id)) {
+      const parts = [change, marks.related.has(entity.id) ? "changed relationship" : "",
+        marks.descendants.get(entity.id) ? `${marks.descendants.get(entity.id)} affected descendants` : ""].filter(Boolean);
+      card.append(element("span", "review-badge", parts.join(" · ")));
+    }
     if (node.childCount || node.hiddenInternalCount) card.append(element("span", "meta", [node.childCount ? `${node.childCount} children` : "", node.hiddenInternalCount ? `${node.hiddenInternalCount} internal links` : ""].filter(Boolean).join(" · ")));
     card.addEventListener("click", () => select(entity.id));
     card.addEventListener("keydown", event => { if (event.target === card && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); select(entity.id); } });
@@ -391,7 +560,7 @@ function render() {
 }
 
 flowSelect.addEventListener("change", () => {
-  pause(); flowId = flowSelect.value; branchSelections = {}; stepIndex = 0; render();
+  pause(); flowId = flowSelect.value; reviewSelection = undefined; branchSelections = {}; stepIndex = 0; render();
 });
 document.querySelector("#previous").addEventListener("click", () => { pause(); stepIndex = Math.max(0, stepIndex - 1); render(); });
 document.querySelector("#next").addEventListener("click", () => { pause(); stepIndex++; render(); });
@@ -416,7 +585,8 @@ document.querySelector("#upload").addEventListener("change", async event => {
   try {
     const candidate = JSON.parse(await file.text());
     if (candidate.schemaVersion !== "0" || !Array.isArray(candidate.entities) || !Array.isArray(candidate.relationships) || !Array.isArray(candidate.flows)) throw new Error("Expected a normalized IR v0 JSON model.");
-    pause(); model = candidate; serverModel = false; sourceOpenId = ""; sourceResult = undefined; sourceRequest++;
+    pause(); model = candidate; review = undefined; headModel = undefined; reviewSelection = undefined;
+    reviewPanel.hidden = true; serverModel = false; sourceOpenId = ""; sourceResult = undefined; sourceRequest++;
     expanded.clear(); selected = ""; flowId = model.flows[0]?.id ?? ""; branchSelections = {}; stepIndex = 0; location.hash = ""; render();
   } catch (error) { alert(`Could not open model: ${error.message}`); }
 });
@@ -428,10 +598,14 @@ try {
   const response = await fetch("/model.json");
   if (!response.ok) throw new Error("Model unavailable");
   model = await response.json();
-  flowId = model.flows[0]?.id ?? "";
+  headModel = model;
+  const reviewResponse = await fetch("/review.json");
+  if (reviewResponse.ok) review = await reviewResponse.json();
+  else if (reviewResponse.status !== 404) throw new Error("Review data unavailable");
+  flowId = review ? "" : model.flows[0]?.id ?? "";
   if (selected) {
     const projection = projectGraph(model, expanded);
     for (const ancestor of projection.ancestors.get(selected)?.slice(0, -1) ?? []) expanded.add(ancestor);
   }
-  render();
+  renderReview(); render();
 } catch (error) { inspector.textContent = `Could not load model: ${error.message}`; }
