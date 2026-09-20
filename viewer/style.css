@@ -18,6 +18,10 @@
 .card.muted{opacity:.32}
 .card.flow-current{opacity:1;border-color:#d87522;outline:3px solid #e8a26d;z-index:2}
 .edge.muted,.edge-label.muted{opacity:.14}
+.group-boundary{position:absolute;border:1.5px solid #a9c3e7;border-radius:18px;background:#e9f1fd42;pointer-events:none}
+.card{z-index:1}
+.card{touch-action:none;user-select:none;cursor:grab}
+.card:active{cursor:grabbing}
 .flow-edge{fill:none;stroke:#d87522;stroke-width:2.6;opacity:.36;stroke-dasharray:6 4}
 .flow-edge.current{stroke-width:4;opacity:1;stroke-dasharray:none}
 .flow-legend{color:#b25c18}

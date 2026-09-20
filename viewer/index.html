@@ -9,7 +9,7 @@
 <body>
   <header>
     <div class="brand"><span class="brand-mark">◇</span><div><strong>Architecture viewer</strong><small>Declared model · IR v0</small></div></div>
-    <div class="toolbar"><span id="summary"></span><button id="collapse" type="button">Collapse all</button><label class="upload">Open IR JSON<input id="upload" type="file" accept=".json,application/json"></label></div>
+    <div class="toolbar"><span id="summary"></span><button id="collapse" type="button">Collapse all</button><button id="reset-layout" type="button">Reset layout</button><label class="upload">Open IR JSON<input id="upload" type="file" accept=".json,application/json"></label></div>
   </header>
   <section id="review-panel" class="review-panel" aria-label="Semantic review" hidden>
     <div class="review-heading"><div><strong>Semantic review</strong><span id="review-revisions"></span></div>
@@ -34,7 +34,7 @@
   </section>
   <main>
     <section class="workspace" aria-label="Architecture graph">
-      <div class="hint">Select a node to inspect it. Use <b>+</b> to reveal its children. Scroll to explore.</div>
+      <div class="hint">Select a node to inspect it. Use <b>+</b> to reveal its children. Drag a node to rearrange the graph.</div>
       <div id="viewport" class="viewport"><div id="canvas" class="canvas"><svg id="edges" aria-hidden="true"></svg><div id="nodes"></div></div></div>
       <div class="legend"><span><i class="key module"></i>Module</span><span><i class="key class"></i>Class / interface</span><span><i class="key function"></i>Function / method</span><span><i class="key external"></i>External</span><span class="review-legend" hidden>Outlined cards and blue arrows: model changes</span><span>Gray arrows: declared relationships</span><span class="flow-legend">Orange arrows: selected scenario interactions</span></div>
     </section>
