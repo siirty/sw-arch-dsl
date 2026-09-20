@@ -65,6 +65,10 @@ main{height:auto;min-height:0;flex:1}
 /* Keep the graph in its own viewport and pan it by dragging the background. */
 .viewport{overflow:hidden;cursor:grab;touch-action:none;overscroll-behavior:contain}
 .viewport.panning{cursor:grabbing}
+.graph{position:absolute;left:0;top:0;transform-origin:top left}
+.zoom-controls{display:inline-flex;align-items:center;gap:3px;border:1px solid #d8e0eb;border-radius:8px;padding:2px;background:#fff}
+.zoom-controls button{border:0;padding:6px 9px;min-width:30px}
+.zoom-controls output{min-width:42px;text-align:center;color:#344b6c;font-variant-numeric:tabular-nums;font-weight:600}
 .workspace{min-height:0}
 body{height:100dvh}
 @media(max-width:800px){body{height:100dvh;min-height:0}main{flex:1;min-height:0}.workspace{flex:1;min-height:0}.viewport{flex:1;height:auto;min-height:0}aside{flex:0 0 28dvh;min-height:0}}
