@@ -23,6 +23,7 @@ let selected = decodeURIComponent(location.hash.slice(1));
 const expanded = new Set();
 const nodeOffsets = new Map();
 let dragging;
+let panning;
 let flowId = "";
 let branchSelections = {};
 let stepIndex = 0;
@@ -205,7 +206,23 @@ function startDrag(event, id, layout, projection) {
     offset: nodeOffsets.get(id) ?? { x: 0, y: 0 }, minX, minY, moved: false,
   };
 }
+viewport.addEventListener("pointerdown", event => {
+  if (event.button !== 0 || event.target.closest(".card")) return;
+  panning = {
+    pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+    scrollLeft: viewport.scrollLeft, scrollTop: viewport.scrollTop,
+  };
+  viewport.setPointerCapture(event.pointerId);
+  viewport.classList.add("panning");
+  event.preventDefault();
+});
 window.addEventListener("pointermove", event => {
+  if (panning && event.pointerId === panning.pointerId) {
+    viewport.scrollLeft = panning.scrollLeft - (event.clientX - panning.startX);
+    viewport.scrollTop = panning.scrollTop - (event.clientY - panning.startY);
+    event.preventDefault();
+    return;
+  }
   if (!dragging || event.pointerId !== dragging.pointerId) return;
   const dx = event.clientX - dragging.startX, dy = event.clientY - dragging.startY;
   if (!dragging.moved && Math.hypot(dx, dy) < 5) return;
@@ -218,6 +235,11 @@ window.addEventListener("pointermove", event => {
   render();
 });
 function endDrag(event) {
+  if (panning && event.pointerId === panning.pointerId) {
+    panning = undefined;
+    viewport.classList.remove("panning");
+    if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
+  }
   if (!dragging || event.pointerId !== dragging.pointerId) return;
   if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
   dragging = undefined;
