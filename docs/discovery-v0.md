@@ -42,8 +42,11 @@ deterministic for fixed inputs, TypeScript version, and compiler configuration.
   retain their specifier without a target ID.
 
 Calls nested inside other functions are excluded from the enclosing function's
-edges. Dynamic calls, computed property access, constructors, framework
-conventions, and runtime observations are outside v0. Absence of a call edge
+edges. Resolved local calls inside a nested callback are recorded separately as
+`uncertainCalls`: the enclosing function may arrange for that callback to run,
+but discovery cannot establish when or whether it runs. Dynamic calls, computed
+property access, constructors, framework conventions, and runtime observations
+are outside v0. Absence of a call edge
 cannot establish that a runtime interaction is impossible.
 
 The input configuration and TypeScript diagnostics are returned as structured

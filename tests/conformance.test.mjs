@@ -84,6 +84,26 @@ test("reports absent supported calls and does not claim unsupported types are ve
   assert.equal(absent.ok, false);
 });
 
+test("a nested callback call cannot establish a passing prohibition", async () => {
+  const temp = await mkdtemp(join(tmpdir(), "swarch-callback-"));
+  try {
+    await writeFile(join(temp, "tsconfig.json"), JSON.stringify({ compilerOptions: { strict: true }, include: ["*.ts"] }));
+    await writeFile(join(temp, "app.ts"), "export function target() {}\nexport function caller() { (() => target())(); }\n");
+    const parsed = parseModel([{ path: "architecture/model.sg", content: `
+function caller @caller { source path "app.ts" symbol "caller" forbid calls target @no-call }
+function target @target { source path "app.ts" symbol "target" }
+` }]);
+    assert.equal(parsed.ok, true, JSON.stringify(parsed.diagnostics));
+    const discovered = discoverTypeScript(temp);
+    assert.equal(discovered.ok, true, JSON.stringify(discovered.diagnostics));
+    const result = checkConformance(parsed.model, discovered.graph);
+    assert.equal(check(result, "no-call").status, "unverified");
+    assert.equal(check(result, "no-call").sourceLocation.file, "app.ts");
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});
+
 test("root prohibitions are separate from positive edges and serialize in stable ID order", () => {
   const parsed = parseModel([{ path: "architecture/model.sg", content: `
 module Main @main { source path "src/main.ts" }

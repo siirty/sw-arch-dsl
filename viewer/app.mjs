@@ -22,6 +22,7 @@ let model;
 let selected = decodeURIComponent(location.hash.slice(1));
 const expanded = new Set();
 const nodeOffsets = new Map();
+let graphCache;
 let dragging;
 let panning;
 let flowId = "";
@@ -198,13 +199,54 @@ function revealCard(id) {
 }
 function startDrag(event, id, layout, projection) {
   if (event.button !== 0 || event.target.closest(".toggle")) return;
+  pause();
   const descendants = projection.nodes.filter(node => projection.ancestors.get(node.entity.id)?.includes(id));
   const minX = Math.min(...(descendants.length ? descendants.map(node => layout.positions.get(node.entity.id).x) : [layout.positions.get(id).x]));
   const minY = Math.min(...(descendants.length ? descendants.map(node => layout.positions.get(node.entity.id).y) : [layout.positions.get(id).y]));
   dragging = {
     id, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
     offset: nodeOffsets.get(id) ?? { x: 0, y: 0 }, minX, minY, moved: false,
+    affected: new Set([id, ...descendants.map(node => node.entity.id)]),
+    positions: layout.positions,
   };
+}
+function edgeGeometry(a, b) {
+  const horizontal = Math.abs(a.x - b.x) > Math.abs(a.y - b.y);
+  const forward = horizontal ? a.x <= b.x : a.y <= b.y;
+  const x1 = horizontal ? a.x + (forward ? width : 0) : a.x + width / 2;
+  const x2 = horizontal ? b.x + (forward ? 0 : width) : b.x + width / 2;
+  const y1 = horizontal ? a.y + 39 : a.y + (forward ? 78 : 0);
+  const y2 = horizontal ? b.y + 39 : b.y + (forward ? 0 : 78);
+  const bend = Math.max(35, (horizontal ? Math.abs(x2 - x1) : Math.abs(y2 - y1)) * .45);
+  return { d: horizontal
+    ? `M ${x1} ${y1} C ${x1 + (forward ? bend : -bend)} ${y1}, ${x2 - (forward ? bend : -bend)} ${y2}, ${x2} ${y2}`
+    : `M ${x1} ${y1} C ${x1} ${y1 + (forward ? bend : -bend)}, ${x2} ${y2 - (forward ? bend : -bend)}, ${x2} ${y2}`,
+  x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 7 };
+}
+function paintDrag() {
+  if (!dragging?.moved) return;
+  const deltaX = nodeOffsets.get(dragging.id).x - dragging.offset.x;
+  const deltaY = nodeOffsets.get(dragging.id).y - dragging.offset.y;
+  const translate = `translate(${deltaX}px, ${deltaY}px)`;
+  for (const card of nodeLayer.querySelectorAll(".card"))
+    if (dragging.affected.has(card.dataset.id)) card.style.transform = translate;
+  for (const boundary of nodeLayer.querySelectorAll(".group-boundary"))
+    if (dragging.affected.has(boundary.dataset.id)) boundary.style.transform = translate;
+  const position = id => {
+    const point = dragging.positions.get(id);
+    return point && dragging.affected.has(id) ? { x: point.x + deltaX, y: point.y + deltaY } : point;
+  };
+  for (const path of edgeLayer.querySelectorAll(".edge, .flow-edge")) {
+    if (!dragging.affected.has(path.dataset.from) && !dragging.affected.has(path.dataset.to)) continue;
+    const a = position(path.dataset.from), b = position(path.dataset.to);
+    if (path.classList.contains("flow-edge")) setFlowPath(path, a, b, Number(path.dataset.index));
+    else {
+      const geometry = edgeGeometry(a, b);
+      path.setAttribute("d", geometry.d);
+      const label = path.nextElementSibling;
+      label.setAttribute("x", String(geometry.x)); label.setAttribute("y", String(geometry.y));
+    }
+  }
 }
 viewport.addEventListener("pointerdown", event => {
   if (event.button !== 0 || event.target.closest(".card")) return;
@@ -232,7 +274,9 @@ window.addEventListener("pointermove", event => {
     x: dragging.offset.x + Math.max(dx, 40 - dragging.minX),
     y: dragging.offset.y + Math.max(dy, 40 - dragging.minY),
   });
-  render();
+  if (!dragging.frame) dragging.frame = requestAnimationFrame(() => {
+    if (dragging) { dragging.frame = undefined; paintDrag(); }
+  });
 });
 function endDrag(event) {
   if (panning && event.pointerId === panning.pointerId) {
@@ -242,7 +286,10 @@ function endDrag(event) {
   }
   if (!dragging || event.pointerId !== dragging.pointerId) return;
   if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
+  if (dragging.frame) cancelAnimationFrame(dragging.frame);
+  const changed = dragging.moved;
   dragging = undefined;
+  if (changed) { graphCache = undefined; render(); }
 }
 window.addEventListener("pointerup", endDrag);
 window.addEventListener("pointercancel", endDrag);
@@ -468,7 +515,7 @@ function renderFlowControls(playback) {
     button.type = "button";
     button.title = label;
     button.setAttribute("aria-current", index === stepIndex ? "step" : "false");
-    button.addEventListener("click", () => { pause(); stepIndex = index; render(); });
+    button.addEventListener("click", () => { pause(); stepIndex = index; renderStep(); });
     timeline.append(button);
   }
   const current = timeline.querySelector(".current");
@@ -478,12 +525,35 @@ function renderFlowControls(playback) {
       timeline.scrollLeft = current.offsetLeft + current.offsetWidth - timeline.clientWidth;
   }
 }
+function renderStep() {
+  const playback = graphCache?.playback;
+  if (!playback) return;
+  const step = playback.steps[stepIndex];
+  const visibleIds = new Set(graphCache.projection.nodes.map(node => node.entity.id));
+  const representative = id => playback.flow.actors.some(actor => actor.id === id) ? id
+    : graphCache.projection.ancestors.get(id)?.findLast(ancestor => visibleIds.has(ancestor));
+  const current = new Set(step?.kind === "visit" ? [representative(targetId(step.target))]
+    : step?.kind === "interaction" ? [representative(targetId(step.from)), representative(targetId(step.to))] : []);
+  for (const card of nodeLayer.querySelectorAll(".card")) card.classList.toggle("flow-current", current.has(card.dataset.id));
+  for (const path of edgeLayer.querySelectorAll(".flow-edge"))
+    path.classList.toggle("current", playback.interactions[Number(path.dataset.index)]?.id === step?.id);
+  document.querySelector("#previous").disabled = stepIndex === 0;
+  document.querySelector("#next").disabled = stepIndex >= playback.steps.length - 1;
+  document.querySelector("#step-count").textContent = `${stepIndex + 1} / ${playback.steps.length}`;
+  for (const [index, button] of [...timeline.children].entries()) {
+    button.classList.toggle("current", index === stepIndex);
+    button.setAttribute("aria-current", index === stepIndex ? "step" : "false");
+  }
+  const selected = timeline.children[stepIndex];
+  if (selected) {
+    if (selected.offsetLeft < timeline.scrollLeft) timeline.scrollLeft = selected.offsetLeft;
+    else if (selected.offsetLeft + selected.offsetWidth > timeline.scrollLeft + timeline.clientWidth)
+      timeline.scrollLeft = selected.offsetLeft + selected.offsetWidth - timeline.clientWidth;
+  }
+}
 
-function flowLine(from, to, index, current) {
-  const a = from, b = to;
+function setFlowPath(path, a, b, index) {
   if (!a || !b) return;
-  const path = document.createElementNS(svgNS, "path");
-  path.setAttribute("class", `flow-edge${current ? " current" : ""}`);
   if (a.x === b.x && a.y === b.y) {
     const x = a.x + width - 25, y = a.y + 38;
     path.setAttribute("d", `M ${x} ${y} C ${x + 90} ${y - 65}, ${x + 95} ${y + 65}, ${x} ${y + 22}`);
@@ -499,15 +569,24 @@ function flowLine(from, to, index, current) {
       ? `M ${x1} ${y1} C ${x1 + (forward ? bend : -bend)} ${y1}, ${x2 - (forward ? bend : -bend)} ${y2}, ${x2} ${y2}`
       : `M ${x1} ${y1} C ${x1} ${y1 + (forward ? bend : -bend)}, ${x2} ${y2 - (forward ? bend : -bend)}, ${x2} ${y2}`);
   }
+}
+function flowLine(from, to, index, current, fromId, toId) {
+  if (!from || !to) return;
+  const path = document.createElementNS(svgNS, "path");
+  path.setAttribute("class", `flow-edge${current ? " current" : ""}`);
+  path.dataset.from = fromId; path.dataset.to = toId; path.dataset.index = String(index);
+  setFlowPath(path, from, to, index);
   path.setAttribute("marker-end", "url(#arrow-flow)");
   edgeLayer.append(path);
 }
 
 function render() {
   if (!model) return;
-  const projection = projectGraph(model, expanded);
+  const key = JSON.stringify([[...expanded].sort(), flowId, branchSelections]);
+  const cached = graphCache?.model === model && graphCache.key === key ? graphCache : undefined;
+  const projection = cached?.projection ?? projectGraph(model, expanded);
   const marks = review ? projectReview(model, review.diff, reviewSide) : null;
-  const playback = flowId ? projectFlow(model, flowId, branchSelections) : null;
+  const playback = cached?.playback ?? (flowId ? projectFlow(model, flowId, branchSelections) : null);
   if (playback) stepIndex = Math.min(stepIndex, playback.steps.length - 1);
   renderFlowControls(playback);
   const active = playback?.steps[stepIndex];
@@ -520,9 +599,10 @@ function render() {
   const currentIds = new Set(active?.kind === "visit" ? [representative(targetId(active.target))]
     : active?.kind === "interaction" ? [representative(targetId(active.from)), representative(targetId(active.to))] : []);
   summary.textContent = `${review ? `${reviewSide} · ` : ""}${model.entities.length} entities · ${projection.nodes.length} visible · ${model.relationships.filter(r => r.kind !== "contains").length} links`;
-  const layout = layoutGraph(projection, playback?.flow.actors ?? [], playback?.interactions.map(item => ({
+  const layout = cached?.layout ?? layoutGraph(projection, playback?.flow.actors ?? [], playback?.interactions.map(item => ({
     from: representative(targetId(item.from)), to: representative(targetId(item.to)),
   })) ?? [], nodeOffsets);
+  if (!cached) graphCache = { model, key, projection, playback, layout };
   const { positions, boundaries, width: graphWidth, height: graphHeight } = layout;
   canvas.style.width = `${graphWidth}px`;
   canvas.style.height = `${graphHeight}px`;
@@ -537,6 +617,7 @@ function render() {
     boundary.style.top = `${box.y}px`;
     boundary.style.width = `${box.width}px`;
     boundary.style.height = `${box.height}px`;
+    boundary.dataset.id = id;
     boundary.setAttribute("aria-label", `${named(id)} group`);
     nodeLayer.append(boundary);
   }
@@ -553,34 +634,27 @@ function render() {
   for (const edge of projection.edges) {
     const a = positions.get(edge.from), b = positions.get(edge.to);
     if (!a || !b) continue;
-    const horizontal = Math.abs(a.x - b.x) > Math.abs(a.y - b.y);
-    const forward = horizontal ? a.x <= b.x : a.y <= b.y;
-    const x1 = horizontal ? a.x + (forward ? width : 0) : a.x + width / 2;
-    const x2 = horizontal ? b.x + (forward ? 0 : width) : b.x + width / 2;
-    const y1 = horizontal ? a.y + 39 : a.y + (forward ? 78 : 0);
-    const y2 = horizontal ? b.y + 39 : b.y + (forward ? 0 : 78);
-    const bend = Math.max(35, (horizontal ? Math.abs(x2 - x1) : Math.abs(y2 - y1)) * .45);
+    const geometry = edgeGeometry(a, b);
     const path = document.createElementNS(svgNS, "path");
+    path.dataset.from = edge.from; path.dataset.to = edge.to;
     const active = selected === edge.from || selected === edge.to || edge.relationships.some(r => r.from === selected || r.to === selected);
     const changed = edge.relationships.some(relation => marks?.relationships.has(relation.id));
     path.setAttribute("class", `edge${active ? " active" : ""}${playback ? " muted" : ""}${changed ? ` review-edge${reviewSide === "base" ? " review-edge-removed" : ""}` : ""}`);
-    path.setAttribute("d", horizontal
-      ? `M ${x1} ${y1} C ${x1 + (forward ? bend : -bend)} ${y1}, ${x2 - (forward ? bend : -bend)} ${y2}, ${x2} ${y2}`
-      : `M ${x1} ${y1} C ${x1} ${y1 + (forward ? bend : -bend)}, ${x2} ${y2 - (forward ? bend : -bend)}, ${x2} ${y2}`);
+    path.setAttribute("d", geometry.d);
     path.setAttribute("marker-end", `url(#arrow${active ? "-active" : ""})`);
     edgeLayer.append(path);
     const label = document.createElementNS(svgNS, "text");
     label.setAttribute("class", `edge-label${playback ? " muted" : ""}`);
-    label.setAttribute("x", String((x1 + x2) / 2));
-    label.setAttribute("y", String((y1 + y2) / 2 - 7));
+    label.setAttribute("x", String(geometry.x));
+    label.setAttribute("y", String(geometry.y));
     label.setAttribute("text-anchor", "middle");
     label.textContent = `${edge.kinds.join(" + ")}${edge.relationships.length > 1 ? ` ×${edge.relationships.length}` : ""}`;
     edgeLayer.append(label);
   }
   if (playback) {
     for (const [index, interaction] of playback.interactions.entries()) {
-      flowLine(positions.get(representative(targetId(interaction.from))), positions.get(representative(targetId(interaction.to))), index,
-        active?.id === interaction.id);
+      const from = representative(targetId(interaction.from)), to = representative(targetId(interaction.to));
+      flowLine(positions.get(from), positions.get(to), index, active?.id === interaction.id, from, to);
     }
   }
   for (const node of projection.nodes) {
@@ -613,6 +687,11 @@ function render() {
         const before = positions.get(entity.id);
         const offsetX = before.x - viewport.scrollLeft, offsetY = before.y - viewport.scrollTop;
         expanded.has(entity.id) ? expanded.delete(entity.id) : expanded.add(entity.id);
+        if (!expanded.has(entity.id) && selected !== entity.id && projection.ancestors.get(selected)?.includes(entity.id)) {
+          selected = entity.id;
+          history.replaceState(null, "", `#${encodeURIComponent(entity.id)}`);
+        }
+        graphCache = undefined;
         render();
         const after = [...nodeLayer.querySelectorAll(".card")].find(item => item.dataset.id === entity.id);
         if (after) viewport.scrollTo(after.offsetLeft - offsetX, after.offsetTop - offsetY);
@@ -640,24 +719,29 @@ function render() {
 flowSelect.addEventListener("change", () => {
   pause(); flowId = flowSelect.value; reviewSelection = undefined; branchSelections = {}; stepIndex = 0; render();
 });
-document.querySelector("#previous").addEventListener("click", () => { pause(); stepIndex = Math.max(0, stepIndex - 1); render(); });
-document.querySelector("#next").addEventListener("click", () => { pause(); stepIndex++; render(); });
+document.querySelector("#previous").addEventListener("click", () => { pause(); stepIndex = Math.max(0, stepIndex - 1); renderStep(); });
+document.querySelector("#next").addEventListener("click", () => { pause(); stepIndex = Math.min(graphCache.playback.steps.length - 1, stepIndex + 1); renderStep(); });
 document.querySelector("#play").addEventListener("click", () => {
   if (timer) { pause(); return; }
   const playback = flowId ? projectFlow(model, flowId, branchSelections) : null;
   if (!playback) return;
   if (stepIndex >= playback.steps.length - 1) stepIndex = 0;
   document.querySelector("#play").textContent = "Pause";
-  render();
+  renderStep();
   timer = setInterval(() => {
     if (stepIndex >= playback.steps.length - 1) { pause(); return; }
-    stepIndex++; render();
+    stepIndex++; renderStep();
     if (stepIndex >= playback.steps.length - 1) pause();
   }, 1200);
 });
 
-document.querySelector("#collapse").addEventListener("click", () => { expanded.clear(); render(); viewport.scrollTo(0, 0); });
-document.querySelector("#reset-layout").addEventListener("click", () => { nodeOffsets.clear(); render(); });
+document.querySelector("#collapse").addEventListener("click", () => {
+  expanded.clear();
+  if (selected) selected = projectGraph(model, expanded).ancestors.get(selected)?.[0] ?? selected;
+  if (selected) history.replaceState(null, "", `#${encodeURIComponent(selected)}`);
+  graphCache = undefined; render(); viewport.scrollTo(0, 0);
+});
+document.querySelector("#reset-layout").addEventListener("click", () => { nodeOffsets.clear(); graphCache = undefined; render(); });
 document.querySelector("#upload").addEventListener("change", async event => {
   const file = event.target.files?.[0];
   if (!file) return;

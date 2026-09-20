@@ -42,8 +42,13 @@ Positive edges supported by this checker:
 
 The same evidence detects violations of forbidden edges. A passing prohibition
 means **no such edge was discovered within this static coverage**; it does not
-prove an interaction is impossible at runtime. Other kinds and endpoint shapes,
-such as class-to-class `depends_on`, `reads`, and `writes`, are unverified.
+prove an interaction is impossible at runtime.
+Calls to a mapped target inside a nested callback of the mapped caller are
+reported as unverified for both required and forbidden `calls` relationships.
+They are not treated as absent direct calls.
+
+Other kinds and endpoint shapes, such as class-to-class `depends_on`, `reads`,
+and `writes`, are unverified.
 Unmapped endpoints are also unverified. The checker never promotes flow visits,
 prose, design rationale, or contracts to proven facts.
 

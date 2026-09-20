@@ -48,6 +48,8 @@ export interface ImplementationGraph {
   readonly symbols: readonly ImplementationSymbol[];
   readonly edges: readonly ImplementationEdge[];
   readonly imports: readonly ImplementationImport[];
+  /** Calls in nested callbacks whose lexical owner is known, but whose execution is not. */
+  readonly uncertainCalls?: readonly ImplementationEdge[];
 }
 export interface DiscoveryDiagnostic {
   readonly code: string;
@@ -140,6 +142,7 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
   const nodes = new Map<ts.Node, string>();
   const edges: ImplementationEdge[] = [];
   const imports: ImplementationImport[] = [];
+  const uncertainCalls: ImplementationEdge[] = [];
   const moduleId = (file: ts.SourceFile) => key(pathInRoot(root, file.fileName)!, []);
   for (const file of sourceFiles) {
     const path = pathInRoot(root, file.fileName)!;
@@ -255,19 +258,33 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
     if (!(ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node))) continue;
     if (!node.body) continue;
     const file = node.getSourceFile();
+    const callTarget = (call: ts.CallExpression): string | undefined => {
+      const expression = call.expression;
+      const name = ts.isPropertyAccessExpression(expression) ? expression.name : expression;
+      const selected = checker.getResolvedSignature(call)?.declaration;
+      const selectedName = selected && "name" in selected ? selected.name : undefined;
+      const selectedSymbol = selectedName && typeof selectedName === "object" && "kind" in selectedName
+        ? checker.getSymbolAtLocation(selectedName as ts.Node) : undefined;
+      const to = (selectedSymbol && bySymbol.get(selectedSymbol)) ?? target(name);
+      return to && (records.get(to)?.value.kind === "function" || records.get(to)?.value.kind === "method") ? to : undefined;
+    };
     const visit = (child: ts.Node): void => {
-      if (child !== node && ts.isFunctionLike(child)) return;
+      if (child !== node && ts.isFunctionLike(child)) {
+        // A callback may execute later or elsewhere. Keep its target as uncertain
+        // evidence so the absence of a direct edge cannot prove a prohibition.
+        const scan = (nested: ts.Node): void => {
+          if (ts.isCallExpression(nested)) {
+            const to = callTarget(nested);
+            if (to) uncertainCalls.push({ kind: "calls", from, to, location: span(nested, file, root) });
+          }
+          ts.forEachChild(nested, scan);
+        };
+        scan(child);
+        return;
+      }
       if (ts.isCallExpression(child)) {
-        const expression = child.expression;
-        const name = ts.isPropertyAccessExpression(expression) ? expression.name : expression;
-        // Overload call sites can have a transient property symbol; the selected
-        // signature's declaration points back to the original method symbol.
-        const selected = checker.getResolvedSignature(child)?.declaration;
-        const selectedName = selected && "name" in selected ? selected.name : undefined;
-        const selectedSymbol = selectedName && typeof selectedName === "object" && "kind" in selectedName
-          ? checker.getSymbolAtLocation(selectedName as ts.Node) : undefined;
-        const to = (selectedSymbol && bySymbol.get(selectedSymbol)) ?? target(name);
-        if (to && (records.get(to)?.value.kind === "function" || records.get(to)?.value.kind === "method")) {
+        const to = callTarget(child);
+        if (to) {
           edges.push({ kind: "calls", from, to, location: span(child, file, root) });
         }
       }
@@ -280,7 +297,10 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
     .localeCompare(JSON.stringify([b.from, b.kind, b.to, b.location?.start.offset ?? -1]), "en"));
   imports.sort((a, b) => JSON.stringify([a.from, a.specifier, a.location.start.offset])
     .localeCompare(JSON.stringify([b.from, b.specifier, b.location.start.offset]), "en"));
-  return { ok: true, graph: { schemaVersion: IMPLEMENTATION_GRAPH_VERSION, symbols, edges, imports }, diagnostics };
+  uncertainCalls.sort((a, b) => JSON.stringify([a.from, a.to, a.location?.start.offset])
+    .localeCompare(JSON.stringify([b.from, b.to, b.location?.start.offset]), "en"));
+  return { ok: true, graph: { schemaVersion: IMPLEMENTATION_GRAPH_VERSION, symbols, edges, imports,
+    ...(uncertainCalls.length ? { uncertainCalls } : {}) }, diagnostics };
 }
 
 function spanAt(file: ts.SourceFile, start: number, length: number, root: string): ImplementationLocation {

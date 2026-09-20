@@ -133,14 +133,19 @@ export function checkConformance(
             fm.symbols.some(parent => parent.path === child.path && parent.kind === "module")
           ) ? { location: tm.symbols[0]?.location } : undefined))
         : hasEdge(verification, fm, tm);
+    const uncertain = !observed && verification === "calls" ? graph.uncertainCalls?.find(call =>
+      fm.symbols.some(s => s.id === call.from) && tm.symbols.some(s => s.id === call.to)) : undefined;
     const failed = forbidden ? Boolean(observed) : !observed;
     emit({
-      code: forbidden ? "conformance.forbidden_relationship" : "conformance.relationship",
-      subject: edge.id, status: failed ? "fail" : "pass",
-      severity: failed ? "error" : "info", verification: "static",
-      message: `@${edge.id}: ${forbidden ? "forbidden" : "required"} ${edge.kind} ${edge.from} → ${edge.to} ${failed ? "violated" : "satisfied"} within static discovery coverage.`,
+      code: uncertain ? "conformance.relationship_unverified"
+        : forbidden ? "conformance.forbidden_relationship" : "conformance.relationship",
+      subject: edge.id, status: uncertain ? "unverified" : failed ? "fail" : "pass",
+      severity: uncertain ? "info" : failed ? "error" : "info", verification: "static",
+      message: uncertain
+        ? `@${edge.id}: a nested callback calls ${edge.to}; ${edge.kind} ${edge.from} → ${edge.to} cannot be verified as a direct call.`
+        : `@${edge.id}: ${forbidden ? "forbidden" : "required"} ${edge.kind} ${edge.from} → ${edge.to} ${failed ? "violated" : "satisfied"} within static discovery coverage.`,
       ...(edge.location ? { modelLocation: edge.location } : {}),
-      ...(observed?.location ? { sourceLocation: observed.location } :
+      ...(observed?.location || uncertain?.location ? { sourceLocation: observed?.location ?? uncertain!.location! } :
         (fm.symbols[0] ? { sourceLocation: fm.symbols[0].location } : {})),
     });
   }
