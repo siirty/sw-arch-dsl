@@ -30,3 +30,22 @@ test("linked roots are pulled together relative to an unconnected root", () => {
   const distance = (a, b) => Math.hypot(positions.get(a).x - positions.get(b).x, positions.get(a).y - positions.get(b).y);
   assert.ok(distance("a", "b") < Math.max(distance("a", "c"), distance("b", "c")));
 });
+
+test("dragged containers carry descendants and independent child offsets grow the boundary", () => {
+  const graph = {
+    nodes: [node("parent"), node("child", "parent"), node("sibling")],
+    edges: [edge("child", "sibling")],
+  };
+  const original = layoutGraph(graph);
+  const moved = layoutGraph(graph, [], [], new Map([["parent", { x: 90, y: 70 }]]));
+  for (const id of ["parent", "child"]) {
+    assert.equal(moved.positions.get(id).x - original.positions.get(id).x, 90);
+    assert.equal(moved.positions.get(id).y - original.positions.get(id).y, 70);
+  }
+  assert.deepEqual(moved.positions.get("sibling"), original.positions.get("sibling"));
+  const separated = layoutGraph(graph, [], [], new Map([["child", { x: 260, y: 120 }]]));
+  const outer = separated.boundaries.get("parent"), inner = separated.positions.get("child");
+  assert.ok(inner.x + 230 < outer.x + outer.width);
+  assert.ok(inner.y + 82 < outer.y + outer.height);
+  assert.ok(outer.width > original.boundaries.get("parent").width);
+});

@@ -21,6 +21,8 @@ const width = 230;
 let model;
 let selected = decodeURIComponent(location.hash.slice(1));
 const expanded = new Set();
+const nodeOffsets = new Map();
+let dragging;
 let flowId = "";
 let branchSelections = {};
 let stepIndex = 0;
@@ -76,6 +78,7 @@ function setReviewSide(side) {
   selected = ""; reviewSelection = undefined; location.hash = "";
   sourceOpenId = ""; sourceResult = undefined; sourceRequest++;
   expanded.clear(); flowId = ""; branchSelections = {}; stepIndex = 0;
+  nodeOffsets.clear();
   renderReview(); render();
 }
 function openReviewItem(group, change) {
@@ -192,6 +195,35 @@ function revealCard(id) {
   else if (top + card.offsetHeight > viewport.scrollTop + viewport.clientHeight)
     viewport.scrollTop = top + card.offsetHeight - viewport.clientHeight + 25;
 }
+function startDrag(event, id, layout, projection) {
+  if (event.button !== 0 || event.target.closest(".toggle")) return;
+  const descendants = projection.nodes.filter(node => projection.ancestors.get(node.entity.id)?.includes(id));
+  const minX = Math.min(...(descendants.length ? descendants.map(node => layout.positions.get(node.entity.id).x) : [layout.positions.get(id).x]));
+  const minY = Math.min(...(descendants.length ? descendants.map(node => layout.positions.get(node.entity.id).y) : [layout.positions.get(id).y]));
+  dragging = {
+    id, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
+    offset: nodeOffsets.get(id) ?? { x: 0, y: 0 }, minX, minY, moved: false,
+  };
+}
+window.addEventListener("pointermove", event => {
+  if (!dragging || event.pointerId !== dragging.pointerId) return;
+  const dx = event.clientX - dragging.startX, dy = event.clientY - dragging.startY;
+  if (!dragging.moved && Math.hypot(dx, dy) < 5) return;
+  if (!dragging.moved) viewport.setPointerCapture(event.pointerId);
+  dragging.moved = true;
+  nodeOffsets.set(dragging.id, {
+    x: dragging.offset.x + Math.max(dx, 40 - dragging.minX),
+    y: dragging.offset.y + Math.max(dy, 40 - dragging.minY),
+  });
+  render();
+});
+function endDrag(event) {
+  if (!dragging || event.pointerId !== dragging.pointerId) return;
+  if (viewport.hasPointerCapture(event.pointerId)) viewport.releasePointerCapture(event.pointerId);
+  dragging = undefined;
+}
+window.addEventListener("pointerup", endDrag);
+window.addEventListener("pointercancel", endDrag);
 async function openSource(id) {
   sourceOpenId = id;
   sourceResult = undefined;
@@ -468,7 +500,7 @@ function render() {
   summary.textContent = `${review ? `${reviewSide} · ` : ""}${model.entities.length} entities · ${projection.nodes.length} visible · ${model.relationships.filter(r => r.kind !== "contains").length} links`;
   const layout = layoutGraph(projection, playback?.flow.actors ?? [], playback?.interactions.map(item => ({
     from: representative(targetId(item.from)), to: representative(targetId(item.to)),
-  })) ?? []);
+  })) ?? [], nodeOffsets);
   const { positions, boundaries, width: graphWidth, height: graphHeight } = layout;
   canvas.style.width = `${graphWidth}px`;
   canvas.style.height = `${graphHeight}px`;
@@ -547,6 +579,7 @@ function render() {
     }
     if (node.childCount || node.hiddenInternalCount) card.append(element("span", "meta", [node.childCount ? `${node.childCount} children` : "", node.hiddenInternalCount ? `${node.hiddenInternalCount} internal links` : ""].filter(Boolean).join(" · ")));
     card.addEventListener("click", () => select(entity.id));
+    card.addEventListener("pointerdown", event => startDrag(event, entity.id, layout, projection));
     card.addEventListener("keydown", event => { if (event.target === card && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); select(entity.id); } });
     if (node.childCount) {
       const button = element("button", "toggle", expanded.has(entity.id) ? "−" : "+");
@@ -575,6 +608,7 @@ function render() {
     card.setAttribute("aria-label", `Flow actor ${actor.name}`);
     card.append(element("span", "kind", "FLOW ACTOR"), element("span", "name", actor.name));
     card.addEventListener("click", () => select(actor.id));
+    card.addEventListener("pointerdown", event => startDrag(event, actor.id, layout, projection));
     card.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); select(actor.id); } });
     nodeLayer.append(card);
   }
@@ -601,6 +635,7 @@ document.querySelector("#play").addEventListener("click", () => {
 });
 
 document.querySelector("#collapse").addEventListener("click", () => { expanded.clear(); render(); viewport.scrollTo(0, 0); });
+document.querySelector("#reset-layout").addEventListener("click", () => { nodeOffsets.clear(); render(); });
 document.querySelector("#upload").addEventListener("change", async event => {
   const file = event.target.files?.[0];
   if (!file) return;
@@ -609,7 +644,7 @@ document.querySelector("#upload").addEventListener("change", async event => {
     if (candidate.schemaVersion !== "0" || !Array.isArray(candidate.entities) || !Array.isArray(candidate.relationships) || !Array.isArray(candidate.flows)) throw new Error("Expected a normalized IR v0 JSON model.");
     pause(); model = candidate; review = undefined; headModel = undefined; reviewSelection = undefined;
     reviewPanel.hidden = true; serverModel = false; sourceOpenId = ""; sourceResult = undefined; sourceRequest++;
-    expanded.clear(); selected = ""; flowId = model.flows[0]?.id ?? ""; branchSelections = {}; stepIndex = 0; location.hash = ""; render();
+    expanded.clear(); nodeOffsets.clear(); selected = ""; flowId = model.flows[0]?.id ?? ""; branchSelections = {}; stepIndex = 0; location.hash = ""; render();
   } catch (error) { alert(`Could not open model: ${error.message}`); }
 });
 function navigateToHash() {

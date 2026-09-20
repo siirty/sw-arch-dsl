@@ -76,7 +76,7 @@ function layoutItems(items, links) {
   }]));
 }
 
-export function layoutGraph(projection, actors = [], interactions = []) {
+export function layoutGraph(projection, actors = [], interactions = [], offsets = new Map()) {
   const nodes = new Map(projection.nodes.map(node => [node.entity.id, node]));
   const children = new Map();
   for (const node of projection.nodes) {
@@ -135,9 +135,40 @@ export function layoutGraph(projection, actors = [], interactions = []) {
   }
   for (const id of roots) { const point = placed.get(id); assign(id, point.x + 60 + INSET, point.y + 60 + INSET); }
   for (const id of actorIds) { const point = placed.get(id); positions.set(id, { x: point.x + 60, y: point.y + 60 }); }
+  // Offsets belong to the dragged node. A container's offset is inherited by
+  // its descendants, while a child can also be moved independently.
+  for (const node of projection.nodes) {
+    let dx = 0, dy = 0, current = node;
+    while (current) {
+      dx += offsets.get(current.entity.id)?.x ?? 0;
+      dy += offsets.get(current.entity.id)?.y ?? 0;
+      current = current.parent ? nodes.get(current.parent) : undefined;
+    }
+    const point = positions.get(node.entity.id);
+    positions.set(node.entity.id, { x: point.x + dx, y: point.y + dy });
+  }
+  for (const id of actorIds) {
+    const point = positions.get(id), offset = offsets.get(id);
+    if (offset) positions.set(id, { x: point.x + offset.x, y: point.y + offset.y });
+  }
+  function bounds(id) {
+    const point = positions.get(id);
+    let left = point.x, top = point.y, right = point.x + CARD_WIDTH, bottom = point.y + CARD_HEIGHT;
+    for (const child of children.get(id) ?? []) {
+      const box = bounds(child);
+      left = Math.min(left, box.x); top = Math.min(top, box.y);
+      right = Math.max(right, box.x + box.width); bottom = Math.max(bottom, box.y + box.height);
+    }
+    const box = { x: left - INSET, y: top - INSET, width: right - left + INSET * 2, height: bottom - top + INSET * 2 };
+    if (children.has(id)) boundaries.set(id, box);
+    return children.has(id) ? box : { x: left, y: top, width: CARD_WIDTH, height: CARD_HEIGHT };
+  }
+  roots.forEach(bounds);
   return {
     positions, boundaries,
-    width: Math.max(760, ...items.map(item => placed.get(item.id).x + item.width + 120)),
-    height: Math.max(400, ...items.map(item => placed.get(item.id).y + item.height + 120)),
+    width: Math.max(760, ...[...positions.values()].map(point => point.x + CARD_WIDTH + 80),
+      ...[...boundaries.values()].map(box => box.x + box.width + 60)),
+    height: Math.max(400, ...[...positions.values()].map(point => point.y + CARD_HEIGHT + 80),
+      ...[...boundaries.values()].map(box => box.y + box.height + 60)),
   };
 }
