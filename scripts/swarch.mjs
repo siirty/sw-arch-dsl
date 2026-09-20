@@ -32,7 +32,9 @@ if (args[0] === "diff") {
       !["text", "json"].includes(flags.format) ||
       !["none", "test", "all"].includes(flags["require-obligations"])) invalid ??= "Invalid option value.";
   if (invalid) {
-    console.error(`${invalid}\n${usage}`); process.exitCode = 2;
+    if (flags.format === "json") console.log(JSON.stringify({ schemaVersion: 1, ok: false, exitCode: 2, diagnostics: [{ code: "check.input", message: invalid }], checks: [], obligations: [] }));
+    else console.error(`${invalid}\n${usage}`);
+    process.exitCode = 2;
   } else {
     const root = resolve(flags.project);
     const modelPath = resolve(root, flags.model);
