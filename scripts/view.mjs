@@ -48,6 +48,7 @@ export async function serveViewer(args) {
   const resources = new Map([
     ["/", ["viewer/index.html", "text/html; charset=utf-8"]],
     ["/app.mjs", ["viewer/app.mjs", "text/javascript; charset=utf-8"]],
+    ["/layout.mjs", ["viewer/layout.mjs", "text/javascript; charset=utf-8"]],
     ["/style.css", ["viewer/style.css", "text/css; charset=utf-8"]],
     ["/projection.js", ["dist/src/view-projection.js", "text/javascript; charset=utf-8"]],
     ["/flow-projection.js", ["dist/src/flow-projection.js", "text/javascript; charset=utf-8"]],

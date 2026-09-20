@@ -1,6 +1,7 @@
 import { projectGraph } from "/projection.js";
 import { projectFlow } from "/flow-projection.js";
 import { projectReview } from "/review-projection.js";
+import { layoutGraph } from "/layout.mjs";
 
 const viewport = document.querySelector("#viewport");
 const canvas = document.querySelector("#canvas");
@@ -17,8 +18,6 @@ const reviewChanges = document.querySelector("#review-changes");
 const reviewFindings = document.querySelector("#review-findings");
 const svgNS = "http://www.w3.org/2000/svg";
 const width = 230;
-const column = 365;
-const rowHeight = 116;
 let model;
 let selected = decodeURIComponent(location.hash.slice(1));
 const expanded = new Set();
@@ -177,11 +176,20 @@ function select(id, reveal = false) {
     for (const ancestor of projection.ancestors.get(id)?.slice(0, -1) ?? []) expanded.add(ancestor);
   }
   selected = id;
-  location.hash = encodeURIComponent(id);
+  history.replaceState(null, "", `#${encodeURIComponent(id)}`);
   render();
-  if (reveal) nodeLayer.querySelectorAll(".card").forEach(card => {
-    if (card.dataset.id === id) card.scrollIntoView({ block: "nearest", inline: "nearest" });
-  });
+  if (reveal) revealCard(id);
+}
+function revealCard(id) {
+  const card = [...nodeLayer.querySelectorAll(".card")].find(item => item.dataset.id === id);
+  if (!card) return;
+  const left = card.offsetLeft, top = card.offsetTop;
+  if (left < viewport.scrollLeft) viewport.scrollLeft = left - 25;
+  else if (left + card.offsetWidth > viewport.scrollLeft + viewport.clientWidth)
+    viewport.scrollLeft = left + card.offsetWidth - viewport.clientWidth + 25;
+  if (top < viewport.scrollTop) viewport.scrollTop = top - 25;
+  else if (top + card.offsetHeight > viewport.scrollTop + viewport.clientHeight)
+    viewport.scrollTop = top + card.offsetHeight - viewport.clientHeight + 25;
 }
 async function openSource(id) {
   sourceOpenId = id;
@@ -408,7 +416,12 @@ function renderFlowControls(playback) {
     button.addEventListener("click", () => { pause(); stepIndex = index; render(); });
     timeline.append(button);
   }
-  timeline.querySelector(".current")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  const current = timeline.querySelector(".current");
+  if (current) {
+    if (current.offsetLeft < timeline.scrollLeft) timeline.scrollLeft = current.offsetLeft;
+    else if (current.offsetLeft + current.offsetWidth > timeline.scrollLeft + timeline.clientWidth)
+      timeline.scrollLeft = current.offsetLeft + current.offsetWidth - timeline.clientWidth;
+  }
 }
 
 function flowLine(from, to, index, current) {
@@ -447,29 +460,10 @@ function render() {
   const currentIds = new Set(active?.kind === "visit" ? [representative(targetId(active.target))]
     : active?.kind === "interaction" ? [representative(targetId(active.from)), representative(targetId(active.to))] : []);
   summary.textContent = `${review ? `${reviewSide} · ` : ""}${model.entities.length} entities · ${projection.nodes.length} visible · ${model.relationships.filter(r => r.kind !== "contains").length} links`;
-  const byId = new Map(projection.nodes.map(node => [node.entity.id, node]));
-  const children = new Map();
-  for (const node of projection.nodes) {
-    if (!node.parent) continue;
-    const siblings = children.get(node.parent) ?? [];
-    siblings.push(node.entity.id);
-    children.set(node.parent, siblings);
-  }
-  const positions = new Map();
-  let nextRow = 0;
-  function place(node) {
-    const kids = children.get(node.entity.id) ?? [];
-    let y;
-    if (kids.length) {
-      for (const id of kids) place(byId.get(id));
-      y = (positions.get(kids[0]).y + positions.get(kids.at(-1)).y) / 2;
-    } else y = 42 + nextRow++ * rowHeight;
-    positions.set(node.entity.id, { x: 48 + (playback?.flow.actors.length ? 275 : 0) + node.depth * column, y });
-  }
-  for (const node of projection.nodes) if (!node.parent) place(node);
-  playback?.flow.actors.forEach((actor, index) => positions.set(actor.id, { x: 48, y: 42 + index * rowHeight }));
-  const graphWidth = Math.max(760, 330 + (playback?.flow.actors.length ? 275 : 0) + Math.max(0, ...projection.nodes.map(node => node.depth)) * column);
-  const graphHeight = Math.max(400, 115 + Math.max(nextRow, playback?.flow.actors.length ?? 0) * rowHeight);
+  const layout = layoutGraph(projection, playback?.flow.actors ?? [], playback?.interactions.map(item => ({
+    from: representative(targetId(item.from)), to: representative(targetId(item.to)),
+  })) ?? []);
+  const { positions, boundaries, width: graphWidth, height: graphHeight } = layout;
   canvas.style.width = `${graphWidth}px`;
   canvas.style.height = `${graphHeight}px`;
   edgeLayer.setAttribute("viewBox", `0 0 ${graphWidth} ${graphHeight}`);
@@ -477,6 +471,15 @@ function render() {
   edgeLayer.setAttribute("height", graphHeight);
   nodeLayer.replaceChildren();
   edgeLayer.replaceChildren();
+  for (const [id, box] of boundaries) {
+    const boundary = element("div", "group-boundary");
+    boundary.style.left = `${box.x}px`;
+    boundary.style.top = `${box.y}px`;
+    boundary.style.width = `${box.width}px`;
+    boundary.style.height = `${box.height}px`;
+    boundary.setAttribute("aria-label", `${named(id)} group`);
+    nodeLayer.append(boundary);
+  }
   const defs = document.createElementNS(svgNS, "defs");
   for (const [id, color] of [["arrow", "#a5b5c8"], ["arrow-active", "#3276d4"], ["arrow-flow", "#d87522"]]) {
     const marker = document.createElementNS(svgNS, "marker");
@@ -490,15 +493,20 @@ function render() {
   for (const edge of projection.edges) {
     const a = positions.get(edge.from), b = positions.get(edge.to);
     if (!a || !b) continue;
-    const forward = a.x <= b.x;
-    const x1 = a.x + (forward ? width : 0), x2 = b.x + (forward ? 0 : width);
-    const y1 = a.y + 39, y2 = b.y + 39;
-    const bend = Math.max(45, Math.abs(x2 - x1) * .45);
+    const horizontal = Math.abs(a.x - b.x) > Math.abs(a.y - b.y);
+    const forward = horizontal ? a.x <= b.x : a.y <= b.y;
+    const x1 = horizontal ? a.x + (forward ? width : 0) : a.x + width / 2;
+    const x2 = horizontal ? b.x + (forward ? 0 : width) : b.x + width / 2;
+    const y1 = horizontal ? a.y + 39 : a.y + (forward ? 78 : 0);
+    const y2 = horizontal ? b.y + 39 : b.y + (forward ? 0 : 78);
+    const bend = Math.max(35, (horizontal ? Math.abs(x2 - x1) : Math.abs(y2 - y1)) * .45);
     const path = document.createElementNS(svgNS, "path");
     const active = selected === edge.from || selected === edge.to || edge.relationships.some(r => r.from === selected || r.to === selected);
     const changed = edge.relationships.some(relation => marks?.relationships.has(relation.id));
     path.setAttribute("class", `edge${active ? " active" : ""}${playback ? " muted" : ""}${changed ? ` review-edge${reviewSide === "base" ? " review-edge-removed" : ""}` : ""}`);
-    path.setAttribute("d", `M ${x1} ${y1} C ${x1 + (forward ? bend : -bend)} ${y1}, ${x2 - (forward ? bend : -bend)} ${y2}, ${x2} ${y2}`);
+    path.setAttribute("d", horizontal
+      ? `M ${x1} ${y1} C ${x1 + (forward ? bend : -bend)} ${y1}, ${x2 - (forward ? bend : -bend)} ${y2}, ${x2} ${y2}`
+      : `M ${x1} ${y1} C ${x1} ${y1 + (forward ? bend : -bend)}, ${x2} ${y2 - (forward ? bend : -bend)}, ${x2} ${y2}`);
     path.setAttribute("marker-end", `url(#arrow${active ? "-active" : ""})`);
     edgeLayer.append(path);
     const label = document.createElementNS(svgNS, "text");
@@ -539,7 +547,15 @@ function render() {
       button.type = "button";
       button.setAttribute("aria-label", `${expanded.has(entity.id) ? "Collapse" : "Expand"} ${entity.name}`);
       button.setAttribute("aria-expanded", String(expanded.has(entity.id)));
-      button.addEventListener("click", event => { event.stopPropagation(); expanded.has(entity.id) ? expanded.delete(entity.id) : expanded.add(entity.id); render(); });
+      button.addEventListener("click", event => {
+        event.stopPropagation();
+        const before = positions.get(entity.id);
+        const offsetX = before.x - viewport.scrollLeft, offsetY = before.y - viewport.scrollTop;
+        expanded.has(entity.id) ? expanded.delete(entity.id) : expanded.add(entity.id);
+        render();
+        const after = [...nodeLayer.querySelectorAll(".card")].find(item => item.dataset.id === entity.id);
+        if (after) viewport.scrollTo(after.offsetLeft - offsetX, after.offsetTop - offsetY);
+      });
       card.append(button);
     }
     nodeLayer.append(card);
