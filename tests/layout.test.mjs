@@ -49,3 +49,16 @@ test("dragged containers carry descendants and independent child offsets grow th
   assert.ok(inner.y + 82 < outer.y + outer.height);
   assert.ok(outer.width > original.boundaries.get("parent").width);
 });
+
+test("a saved drag cannot leave sibling groups overlapping", () => {
+  const graph = {
+    nodes: [node("a"), node("a1", "a"), node("b"), node("b1", "b")],
+    edges: [edge("a1", "b1")],
+  };
+  const before = layoutGraph(graph);
+  const a = before.positions.get("a"), b = before.positions.get("b");
+  const after = layoutGraph(graph, [], [], new Map([["b", { x: a.x - b.x, y: a.y - b.y }]]));
+  assert.equal(intersects(after.boundaries.get("a"), after.boundaries.get("b")), false);
+  const childA = after.positions.get("a1"), childB = after.positions.get("b1");
+  assert.ok(childA.x > after.boundaries.get("a").x && childB.x > after.boundaries.get("b").x);
+});

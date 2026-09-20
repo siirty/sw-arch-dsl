@@ -18,14 +18,15 @@ function layoutItems(items, links) {
     const [a, b] = JSON.parse(key);
     return { a, b, weight };
   });
-  for (let iteration = 0; iteration < 180; iteration++) {
+  const sizes = new Map(ordered.map(item => [item.id, item]));
+  const iterations = ordered.length > 300 ? 35 : ordered.length > 80 ? 70 : 180;
+  for (let iteration = 0; iteration < iterations; iteration++) {
     const forces = new Map(ordered.map(item => [item.id, { x: 0, y: 0 }]));
     for (let i = 0; i < ordered.length; i++) for (let j = i + 1; j < ordered.length; j++) {
       const a = ordered[i], b = ordered[j], pa = centers.get(a.id), pb = centers.get(b.id);
       let dx = pb.x - pa.x, dy = pb.y - pa.y;
       const distance = Math.max(1, Math.hypot(dx, dy));
       dx /= distance; dy /= distance;
-      const separation = Math.max((a.width + b.width) / 2, (a.height + b.height) / 2) + GAP;
       const repulsion = Math.min(35, 45000 / (distance * distance));
       const overlap = Math.max(0, (a.width + b.width) / 2 + GAP - Math.abs(pb.x - pa.x));
       const overlapY = Math.max(0, (a.height + b.height) / 2 + GAP - Math.abs(pb.y - pa.y));
@@ -38,7 +39,7 @@ function layoutItems(items, links) {
       if (!pa || !pb) continue;
       const dx = pb.x - pa.x, dy = pb.y - pa.y;
       const distance = Math.max(1, Math.hypot(dx, dy));
-      const target = Math.max(220, (ordered.find(item => item.id === a).width + ordered.find(item => item.id === b).width) / 2 + 85);
+      const target = Math.max(220, (sizes.get(a).width + sizes.get(b).width) / 2 + 85);
       const pull = Math.max(-18, Math.min(18, (distance - target) * .014 * Math.min(2, weight)));
       forces.get(a).x += dx / distance * pull; forces.get(a).y += dy / distance * pull;
       forces.get(b).x -= dx / distance * pull; forces.get(b).y -= dy / distance * pull;
@@ -49,24 +50,23 @@ function layoutItems(items, links) {
       position.y += Math.max(-28, Math.min(28, force.y - position.y * .002));
     }
   }
-  // Resolve rectangle collisions, including the empty space inside containers.
-  for (let pass = 0; pass < ordered.length * 3; pass++) {
-    let moved = false;
-    for (let i = 0; i < ordered.length; i++) for (let j = i + 1; j < ordered.length; j++) {
-      const a = ordered[i], b = ordered[j], pa = centers.get(a.id), pb = centers.get(b.id);
-      const ox = (a.width + b.width) / 2 + GAP - Math.abs(pb.x - pa.x);
-      const oy = (a.height + b.height) / 2 + GAP - Math.abs(pb.y - pa.y);
-      if (ox <= 0 || oy <= 0) continue;
-      moved = true;
-      if (ox < oy) {
-        const delta = (ox + 1) / 2 * (pb.x >= pa.x ? 1 : -1);
-        pa.x -= delta; pb.x += delta;
-      } else {
-        const delta = (oy + 1) / 2 * (pb.y >= pa.y ? 1 : -1);
-        pa.y -= delta; pb.y += delta;
+  // Place each rectangle below earlier collisions. A previously cleared rectangle
+  // cannot become a collision again, so this does not need quadratic passes.
+  const placed = [];
+  for (const item of ordered) {
+    const at = centers.get(item.id);
+    for (;;) {
+      let bottom = -Infinity;
+      for (const other of placed) {
+        const position = centers.get(other.id);
+        if (Math.abs(at.x - position.x) >= (item.width + other.width) / 2 + GAP ||
+            Math.abs(at.y - position.y) >= (item.height + other.height) / 2 + GAP) continue;
+        bottom = Math.max(bottom, position.y + (item.height + other.height) / 2 + GAP);
       }
+      if (bottom === -Infinity) break;
+      at.y = bottom;
     }
-    if (!moved) break;
+    placed.push(item);
   }
   const left = Math.min(...ordered.map(item => centers.get(item.id).x - item.width / 2));
   const top = Math.min(...ordered.map(item => centers.get(item.id).y - item.height / 2));
@@ -150,6 +150,50 @@ export function layoutGraph(projection, actors = [], interactions = [], offsets 
   for (const id of actorIds) {
     const point = positions.get(id), offset = offsets.get(id);
     if (offset) positions.set(id, { x: point.x + offset.x, y: point.y + offset.y });
+  }
+  // Offsets can move a group into a sibling after the initial packing. Resolve
+  // those collisions from the leaves upward, carrying each moved subtree along.
+  function move(id, dx, dy) {
+    const point = positions.get(id);
+    positions.set(id, { x: point.x + dx, y: point.y + dy });
+    for (const child of children.get(id) ?? []) move(child, dx, dy);
+  }
+  function rectangle(id) {
+    const point = positions.get(id);
+    let left = point.x, top = point.y, right = left + CARD_WIDTH, bottom = top + CARD_HEIGHT;
+    for (const child of children.get(id) ?? []) {
+      const box = rectangle(child);
+      left = Math.min(left, box.x); top = Math.min(top, box.y);
+      right = Math.max(right, box.x + box.width); bottom = Math.max(bottom, box.y + box.height);
+    }
+    return { x: left - INSET, y: top - INSET, width: right - left + INSET * 2, height: bottom - top + INSET * 2 };
+  }
+  function separate(ids) {
+    const settled = [];
+    for (const id of ids) {
+      const box = rectangle(id);
+      for (;;) {
+        let push = 0;
+        for (const prior of settled) {
+          const other = prior.box;
+          if (box.x < other.x + other.width + GAP && box.x + box.width + GAP > other.x &&
+              box.y < other.y + other.height + GAP && box.y + box.height + GAP > other.y)
+            push = Math.max(push, other.y + other.height + GAP - box.y);
+        }
+        if (!push) break;
+        move(id, 0, push);
+        box.y += push;
+      }
+      settled.push({ id, box });
+    }
+  }
+  function resolveChildren(id) {
+    for (const child of children.get(id) ?? []) resolveChildren(child);
+    separate(children.get(id) ?? []);
+  }
+  if (offsets.size) {
+    roots.forEach(resolveChildren);
+    separate([...roots, ...actorIds]);
   }
   function bounds(id) {
     const point = positions.get(id);
