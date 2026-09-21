@@ -86,7 +86,10 @@ function declarationName(node: ts.Node): string | undefined {
 }
 
 interface CallableVariable {
+  /** Identity key: the expression's own name when named, else the declaration name. */
   readonly name: string;
+  /** The declaring identifier's text; used for collision fallbacks. */
+  readonly declName: string;
   readonly nameNode: ts.Identifier;
   readonly arrow?: ts.ArrowFunction;
   readonly fn?: ts.FunctionExpression;
@@ -98,10 +101,12 @@ function callableVariable(node: ts.Node): CallableVariable | undefined {
   if (!ts.isIdentifier(node.name)) return undefined;
   const initializer = node.initializer;
   if (!initializer) return undefined;
-  if (ts.isArrowFunction(initializer)) return { name: node.name.text, nameNode: node.name, arrow: initializer };
+  if (ts.isArrowFunction(initializer)) {
+    return { name: node.name.text, declName: node.name.text, nameNode: node.name, arrow: initializer };
+  }
   if (ts.isFunctionExpression(initializer)) {
-    const name = initializer.name?.text ?? node.name.text;
-    return { name, nameNode: node.name, fn: initializer };
+    return { name: initializer.name?.text ?? node.name.text, declName: node.name.text,
+      nameNode: node.name, fn: initializer };
   }
   return undefined;
 }
@@ -278,12 +283,19 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
       const variable = callableVariable(node);
       if (variable && !kind) {
         const path = pathInRoot(root, file.fileName)!;
-        children = [...segments, variable.name];
+        // A named function expression keys by its own name; when that name is
+        // already recorded at this lexical level (two `const x = function
+        // dup() {}` in one scope), fall back to the variable name so distinct
+        // declarations cannot silently collide on one identity.
+        const selfName = variable.fn?.name?.text;
+        const name = selfName && selfName !== variable.declName &&
+          records.has(key(path, [...segments, selfName])) ? variable.declName : selfName ?? variable.name;
+        children = [...segments, name];
         const id = key(path, children);
         const symbol = checker.getSymbolAtLocation(variable.nameNode);
         if (!records.has(id)) {
           records.set(id, { value: {
-            id, kind: "function", name: variable.name, path, symbols: children,
+            id, kind: "function", name, path, symbols: children,
             location: span(variable.arrow ?? variable.fn ?? node, file, root),
             exported: false,
             signatures: signatures(variable.arrow ?? variable.fn ?? node, symbol),
@@ -372,12 +384,12 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
     const isRootCallable = (id: string): boolean => {
       const record = records.get(id);
       if (!record) return false;
-      if (record.value.kind !== "function") return true; // methods keep the old path
       const segments = record.value.symbols;
       if (segments.length <= 1) return true; // module level
-      // Nested under another callable: that parent walks this body.
+      // Nested under another discovered callable (function or method): that
+      // parent walks this body exactly once through its own lexical context.
       const parent = records.get(key(record.value.path, segments.slice(0, -1)));
-      return parent?.value.kind !== "function";
+      return !parent || (parent.value.kind !== "function" && parent.value.kind !== "method");
     };
     for (const [node, from] of nodes) {
       if (!isRootCallable(from)) continue;

@@ -80,11 +80,19 @@ export function findDeclaration(content, path, segments, kind) {
       nodeKind = "function";
       callable = node.initializer;
     }
+    else if (ts.isPropertyDeclaration(node) && ts.isIdentifier(node.name) &&
+      node.initializer && (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))) {
+      name = node.name.text;
+      nodeKind = "function";
+      callable = node.initializer;
+    }
     const current = name ? [...names, name] : names;
     if (nodeKind === kind && current.length === segments.length && current.every((part, i) => part === segments[i])) {
       // Prefer the implementation to overload declarations, like discovery v0.
+      // Callable-variable collisions keep the FIRST match, mirroring discovery's
+      // records guard for a shared identity.
       const candidate = callable ?? node;
-      if (!found || candidate.body) found = candidate;
+      if (!found || (candidate.body && !found.body)) found = candidate;
     }
     if (ts.isSourceFile(node) || ts.isClassDeclaration(node) || ts.isInterfaceDeclaration(node) ||
         ts.isVariableStatement(node) || ts.isVariableDeclarationList(node) || ts.isBlock(node) ||

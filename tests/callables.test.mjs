@@ -140,3 +140,60 @@ export const moduleLevel = async (payload: string): Promise<boolean> => payload.
   assert.equal(moduleLevel.start.line, 7);
   assert.equal(findDeclaration(content, "src/app.tsx", ["SurveyForm", "gone"], "function"), null);
 });
+
+test("a callable nested in a class method is visited exactly once", async () => {
+  const temp = await mkdtemp(join(tmpdir(), "swarch-callables-method-"));
+  try {
+    await mkdir(join(temp, "src"), { recursive: true });
+    await writeFile(join(temp, "src", "a.ts"), `function sink(): void {}
+export class K {
+  onEvent(): void {
+    const handler = (): void => { sink(); };
+    handler();
+  }
+}
+`);
+    await writeFile(join(temp, "tsconfig.json"), JSON.stringify({
+      compilerOptions: { strict: true, target: "ES2022", noEmit: true }, include: ["src/**/*.ts"],
+    }));
+    const result = discoverTypeScript(temp);
+    assert.ok(result.ok, JSON.stringify(result.diagnostics));
+    const calls = result.graph.edges.filter(e => e.kind === "calls").map(e => e.from + " -> " + e.to);
+    assert.equal(calls.length, new Set(calls).size, JSON.stringify(calls));
+    const uncertain = (result.graph.uncertainCalls ?? []).map(e => e.from + " -> " + e.to);
+    assert.equal(uncertain.length, new Set(uncertain).size, JSON.stringify(uncertain));
+    assert.ok(calls.some(e => e.includes("#K/onEvent/handler") && e.endsWith("#sink")));
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});
+
+test("same-named function expressions do not collide on one identity", async () => {
+  const temp = await mkdtemp(join(tmpdir(), "swarch-callables-dupname-"));
+  try {
+    await mkdir(join(temp, "src"), { recursive: true });
+    await writeFile(join(temp, "src", "b.ts"), `export const a = function dup(): number { return 1; };
+export const b = function dup(): number { return 2; };
+`);
+    await writeFile(join(temp, "tsconfig.json"), JSON.stringify({
+      compilerOptions: { strict: true, target: "ES2022", noEmit: true }, include: ["src/**/*.ts"],
+    }));
+    const result = discoverTypeScript(temp);
+    assert.ok(result.ok);
+    const segments = result.graph.symbols.filter(s => s.kind === "function").map(s => s.symbols.join("/"));
+    assert.equal(segments.length, new Set(segments).size, JSON.stringify(segments));
+    assert.deepEqual(segments.sort(), ["b", "dup"]);
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});
+
+test("source drill-down resolves class-property callables at historical revisions", () => {
+  const content = `export class Widget {
+  onPress = (): void => {};
+}
+`;
+  const range = findDeclaration(content, "src/w.ts", ["Widget", "onPress"], "function");
+  assert.ok(range);
+  assert.equal(range.start.line, 2);
+});
