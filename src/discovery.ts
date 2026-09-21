@@ -85,6 +85,27 @@ function declarationName(node: ts.Node): string | undefined {
   return (node.name as ts.Identifier).text;
 }
 
+interface CallableVariable {
+  readonly name: string;
+  readonly nameNode: ts.Identifier;
+  readonly arrow?: ts.ArrowFunction;
+  readonly fn?: ts.FunctionExpression;
+}
+
+/** A variable or class property whose initializer is an arrow/function expression owns callable behavior. */
+function callableVariable(node: ts.Node): CallableVariable | undefined {
+  if (!ts.isVariableDeclaration(node) && !ts.isPropertyDeclaration(node)) return undefined;
+  if (!ts.isIdentifier(node.name)) return undefined;
+  const initializer = node.initializer;
+  if (!initializer) return undefined;
+  if (ts.isArrowFunction(initializer)) return { name: node.name.text, nameNode: node.name, arrow: initializer };
+  if (ts.isFunctionExpression(initializer)) {
+    const name = initializer.name?.text ?? node.name.text;
+    return { name, nameNode: node.name, fn: initializer };
+  }
+  return undefined;
+}
+
 function kindOf(node: ts.Node): SymbolKind | undefined {
   if (ts.isClassDeclaration(node)) return "class";
   if (ts.isInterfaceDeclaration(node)) return "interface";
@@ -197,7 +218,8 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
     const nodes = new Map<ts.Node, string>();
     const pendingHeritage: { from: string; kind: "extends" | "implements"; type: ts.ExpressionWithTypeArguments; file: ts.SourceFile }[] = [];
     function signatures(node: ts.Node, symbol: ts.Symbol | undefined): Signature[] {
-      if (!symbol || !(ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) || ts.isMethodSignature(node))) return [];
+      if (!symbol || !(ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) ||
+        ts.isMethodSignature(node) || ts.isArrowFunction(node) || ts.isFunctionExpression(node))) return [];
       const type = checker.getTypeOfSymbolAtLocation(symbol, node);
       return checker.getSignaturesOfType(type, ts.SignatureKind.Call).map(signature => ({
         parameters: signature.getParameters().map(param => {
@@ -249,9 +271,42 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
           }
         }
       }
-      // Only symbol-owning containers can pass down a changed lexical context.
-      // Function bodies are scanned for calls separately; local declarations are outside v0.
-      if (ts.isSourceFile(node) || ts.isClassDeclaration(node) || ts.isInterfaceDeclaration(node)) {
+      // Callable variable declarations (const name = () => ... / = function ...)
+      // are discovered with a stable lexical identity, including when nested
+      // inside another discovered callable. A class property arrow keeps the
+      // property name TypeScript declares for it.
+      const variable = callableVariable(node);
+      if (variable && !kind) {
+        const path = pathInRoot(root, file.fileName)!;
+        children = [...segments, variable.name];
+        const id = key(path, children);
+        const symbol = checker.getSymbolAtLocation(variable.nameNode);
+        if (!records.has(id)) {
+          records.set(id, { value: {
+            id, kind: "function", name: variable.name, path, symbols: children,
+            location: span(variable.arrow ?? variable.fn ?? node, file, root),
+            exported: false,
+            signatures: signatures(variable.arrow ?? variable.fn ?? node, symbol),
+          }, ...(symbol ? { tsSymbol: symbol } : {}) });
+          edges.push({ kind: "contains", from: parent, to: id });
+        }
+        if (symbol) bySymbol.set(symbol, id);
+        const bodyNode = variable.arrow ?? variable.fn;
+        if (bodyNode) {
+          nodes.set(bodyNode, id);
+          // The callable owns its initializer body: nested callables and the
+          // body's own calls belong to this lexical context.
+          discover(bodyNode, file, id, children);
+        }
+      }
+      // Symbol-owning containers pass their lexical context down; since #30 a
+      // discovered function-like body is itself a container for nested callables,
+      // reached through its body block. Variable statements and declaration lists
+      // are transparent carriers for the callable initializer they hold.
+      if (ts.isSourceFile(node) || ts.isClassDeclaration(node) || ts.isInterfaceDeclaration(node) ||
+          ts.isVariableStatement(node) || ts.isVariableDeclarationList(node) || ts.isBlock(node) ||
+          ((ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) ||
+            ts.isArrowFunction(node) || ts.isFunctionExpression(node)) && nodes.has(node))) {
         ts.forEachChild(node, child => discover(child, file, owner, children));
       }
     }
@@ -312,9 +367,24 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
         }
       }
     }
+    // Root callables only: callables discovered inside another callable's body
+    // are visited through their lexical parent, so each body is walked exactly once.
+    const isRootCallable = (id: string): boolean => {
+      const record = records.get(id);
+      if (!record) return false;
+      if (record.value.kind !== "function") return true; // methods keep the old path
+      const segments = record.value.symbols;
+      if (segments.length <= 1) return true; // module level
+      // Nested under another callable: that parent walks this body.
+      const parent = records.get(key(record.value.path, segments.slice(0, -1)));
+      return parent?.value.kind !== "function";
+    };
     for (const [node, from] of nodes) {
-      if (!(ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node))) continue;
-      if (!node.body) continue;
+      if (!isRootCallable(from)) continue;
+      const directBody = ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node)
+        ? node.body : ts.isArrowFunction(node) ? node.body
+        : ts.isFunctionExpression(node) ? node.body : undefined;
+      if (!directBody) continue;
       const file = node.getSourceFile();
       const callTarget = (call: ts.CallExpression): string | undefined => {
         const expression = call.expression;
@@ -328,6 +398,15 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
       };
       const visit = (child: ts.Node): void => {
         if (child !== node && ts.isFunctionLike(child)) {
+          const owned = nodes.get(child);
+          if (owned) {
+            // A discovered callable owns its body: its direct calls belong to
+            // it, not to the enclosing function, and its own nested callables
+            // are visited with their own lexical context.
+            const body = (child as ts.FunctionLikeDeclaration).body;
+            if (body) walk(body, owned);
+            return;
+          }
           // A callback may execute later or elsewhere. Keep its target as uncertain
           // evidence so the absence of a direct edge cannot prove a prohibition.
           const scan = (nested: ts.Node): void => {
@@ -348,7 +427,35 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
         }
         ts.forEachChild(child, visit);
       };
-      visit(node.body);
+      // Walks a discovered callable's body with that callable as lexical owner.
+      const walk = (body: ts.Node, owner: string): void => {
+        if (ts.isCallExpression(body)) {
+          const to = callTarget(body);
+          if (to) edges.push({ kind: "calls", from: owner, to, location: span(body, file, root) });
+        }
+        for (const next of body.getChildren(file)) {
+          if (next !== body && ts.isFunctionLike(next)) {
+            const owned = nodes.get(next);
+            if (owned) {
+              const nextBody = (next as ts.FunctionLikeDeclaration).body;
+              if (nextBody) walk(nextBody, owned);
+              continue;
+            }
+            // An undiscovered callback stays uncertain for this owner.
+            const scan = (nested: ts.Node): void => {
+              if (ts.isCallExpression(nested)) {
+                const to = callTarget(nested);
+                if (to) uncertainCalls.push({ kind: "calls", from: owner, to, location: span(nested, file, root) });
+              }
+              ts.forEachChild(nested, scan);
+            };
+            scan(next);
+            continue;
+          }
+          walk(next, owner);
+        }
+      };
+      visit(directBody);
     }
   }
   if (compileErrors.length) return { ok: false, diagnostics: [...errors, ...compileErrors] };
