@@ -122,7 +122,7 @@ test("--require-coverage verified fails an indeterminate model", async () => {
     assert.equal(strictResult.status, 1, strictResult.stdout + strictResult.stderr);
     const output = JSON.parse(strictResult.stdout);
     assert.ok(output.diagnostics.some(d => d.code === "policy.coverage_gate" &&
-      d.message.includes("indeterminate")));
+      d.message.includes("assurance is")));
   } finally {
     await rm(project, { recursive: true, force: true });
   }

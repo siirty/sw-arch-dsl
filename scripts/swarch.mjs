@@ -33,7 +33,7 @@ if (args[0] === "diff") {
       !["none", "test", "all"].includes(flags["require-obligations"]) ||
       !["none", "discovery", "verified"].includes(flags["require-coverage"])) invalid ??= "Invalid option value.";
   if (invalid) {
-    if (flags.format === "json") console.log(JSON.stringify({ schemaVersion: 1, ok: false, exitCode: 2, diagnostics: [{ code: "check.input", message: invalid }], checks: [], obligations: [] }));
+    if (flags.format === "json") console.log(JSON.stringify({ schemaVersion: 2, ok: false, exitCode: 2, diagnostics: [{ code: "check.input", message: invalid }], checks: [], obligations: [] }));
     else console.error(`${invalid}\n${usage}`);
     process.exitCode = 2;
   } else {
@@ -75,7 +75,8 @@ if (args[0] === "diff") {
         // A non-vacuous-discovery policy turns vacuous coverage into exit 1. The gate
         // recomputes evidence coverage from the assurance summary itself: configured
         // coverage findings (unmodeled exports/boundary imports) otherwise flip the level
-        // to "failed" and hide that the model established no evidence at all.
+        // to "failed" and hide that the model established no evidence at all. A failed
+        // discovery already exits 2; the discovery tier remains as a defensive backstop.
         const coverageGate = flags["require-coverage"] === "none" ? 0
           : !discovered?.ok ? 0
           : flags["require-coverage"] === "discovery"
@@ -90,7 +91,7 @@ if (args[0] === "diff") {
           verification: "static",
           message: flags["require-coverage"] === "discovery"
             ? "Required non-vacuous discovery: no implementation source files were examined."
-            : "Required verified coverage: the model is not fully mapped; assurance is indeterminate.",
+            : `Required verified coverage: assurance is ${result.assuranceLevel}; the model is not fully mapped.`,
         } : undefined;
         const obligations = parsed.ok ? listContractObligations(parsed.model).map(item => ({
           ...item,
@@ -138,7 +139,7 @@ if (args[0] === "diff") {
         process.exitCode = exitCode;
       }
     } catch (error) {
-      if (flags.format === "json") console.log(JSON.stringify({ schemaVersion: 1, ok: false, exitCode: 2, diagnostics: [{ code: `${args[0]}.input`, message: String(error) }], ...(obligationMode ? { obligations: [] } : { checks: [], obligations: [] }) }));
+      if (flags.format === "json") console.log(JSON.stringify({ schemaVersion: 2, ok: false, exitCode: 2, diagnostics: [{ code: `${args[0]}.input`, message: String(error) }], ...(obligationMode ? { obligations: [] } : { checks: [], obligations: [] }) }));
       else console.error(`${args[0]}.input: ${error}`);
       process.exitCode = 2;
     }

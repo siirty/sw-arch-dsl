@@ -73,8 +73,8 @@ explicit partial-evidence warning.
 ## Output contract
 
 `--format json` writes a single JSON object to standard output. Check
-output uses `schemaVersion: 2` (v2 adds `assurance`; v1 consumers should
-ignore unknown fields):
+output uses `schemaVersion: 2` (v2 adds `assurance`; failure payloads such as
+`check.input` also carry 2; v1 consumers should ignore unknown fields):
 
 ```json
 {

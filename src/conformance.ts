@@ -221,7 +221,6 @@ export function checkConformance(
   const diagnostics = checks.filter(check => check.status !== "pass");
   const ok = !diagnostics.some(d => d.severity === "error" && d.status === "fail");
   const assurance = buildAssurance(model, graph, mapped, checks);
-  const hasError = diagnostics.some(d => d.severity === "error" && d.status === "fail");
   const level: AssuranceLevel = !ok && diagnostics.some(d => d.code === "conformance.mapping_missing" || d.code === "conformance.mapping_ambiguous")
     ? "invalid"
     : !ok ? "failed"
