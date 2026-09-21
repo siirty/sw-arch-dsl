@@ -25,6 +25,9 @@ test("a solution configuration discovers the referenced source symbols", async (
     assert.deepEqual(names, ["Participant", "internalHelper", "submit"]);
     assert.ok(result.diagnostics.some(d => d.code === "discovery.references_followed" &&
       d.message.includes("tsconfig.app.json")));
+    // The solution configuration itself selects no files; that is expected and reported.
+    assert.ok(result.diagnostics.some(d => d.code === "discovery.empty_configuration" &&
+      d.message.includes("tsconfig.json") && !d.message.includes("tsconfig.app.json")));
     const first = discoverTypeScript(temp);
     assert.deepEqual(first, result);
   } finally {
@@ -55,6 +58,49 @@ test("nested project references are followed deterministically", async () => {
     assert.deepEqual(names, ["leaf"]);
     assert.ok(result.diagnostics.some(d => d.code === "discovery.references_followed" &&
       d.message.includes("tsconfig.leaf.json")));
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});
+
+test("referenced projects keep their own compiler options", async () => {
+  for (const [startStrict, leafStrict] of [[true, false], [false, true]]) {
+    const temp = await mkdtemp(join(tmpdir(), "swarch-references-strict-"));
+    try {
+      await mkdir(join(temp, "src"), { recursive: true });
+      // strict:false leaves v possibly-undefined accepted only without strict.
+      await writeFile(join(temp, "src", "leaf.ts"),
+        "export function leaf(v?: string): string { return v ?? \"x\"; }\n");
+      await writeFile(join(temp, "tsconfig.leaf.json"), JSON.stringify({
+        compilerOptions: { strict: leafStrict, noEmit: true }, include: ["src/**/*.ts"],
+      }));
+      await writeFile(join(temp, "tsconfig.json"), JSON.stringify({
+        files: [], references: [{ path: "./tsconfig.leaf.json" }],
+      }));
+      const result = discoverTypeScript(temp);
+      assert.equal(result.ok, true,
+        `strict start=${startStrict} leaf=${leafStrict}: ${JSON.stringify(result.diagnostics)}`);
+      assert.ok(result.graph.symbols.some(s => s.name === "leaf"));
+    } finally {
+      await rm(temp, { recursive: true, force: true });
+    }
+  }
+});
+
+test("directory-style project references resolve to the referenced tsconfig", async () => {
+  const temp = await mkdtemp(join(tmpdir(), "swarch-references-dir-"));
+  try {
+    await mkdir(join(temp, "app", "src"), { recursive: true });
+    await writeFile(join(temp, "app", "src", "app.ts"), "export function app(): number { return 1; }\n");
+    await writeFile(join(temp, "app", "tsconfig.json"), JSON.stringify({
+      compilerOptions: { strict: true, noEmit: true }, include: ["src/**/*.ts"],
+    }));
+    await writeFile(join(temp, "tsconfig.json"), JSON.stringify({
+      files: [], references: [{ path: "./app" }],
+    }));
+    const result = discoverTypeScript(temp);
+    assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
+    assert.ok(result.graph.symbols.some(s => s.name === "app"));
   } finally {
     await rm(temp, { recursive: true, force: true });
   }

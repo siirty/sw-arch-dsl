@@ -8,21 +8,29 @@ resolved source relationship, not proof of a behavior contract.
 ## Configurations and project references
 
 `tsconfig` selects the starting configuration inside the project root. Discovery
-follows `references` recursively: every configuration reachable from the
-selected one contributes its input files to one program, and a file reached
-through several references is discovered once. A configuration whose inputs are
-empty (for example a solution-style `tsconfig.json` with `files: []`) is not an
-error; it contributes only its references and is noted with a
+follows `references` recursively (a reference may name the configuration file or
+its directory, which implies `tsconfig.json`). Every configuration reachable
+from the selected one is analyzed with **its own compiler options and checker**;
+one project's `strict` flag or path mappings are never applied to another
+project's sources. Configurations are analyzed in repository-relative order, and
+a file reached through several references is discovered once, by the first
+configuration in that order. A reference outside the project root is followed
+but contributes nothing outside it.
+
+A configuration whose inputs are empty (for example a solution-style
+`tsconfig.json` with `files: []`, or an `include` that matches nothing) is not
+an error; it contributes only its references and is noted with a
 `discovery.empty_configuration` diagnostic. When more than one configuration is
 analyzed, a `discovery.references_followed` diagnostic names them all.
 
-An effective program with no source files fails discovery with
+Discovering no source files at all fails discovery with
 `discovery.no_source_files` instead of passing. The checked source universe is
 therefore exactly the selected configuration plus its transitive references;
 discovery never returns a successful empty graph. A referenced configuration
 that cannot be read or parsed, or a referenced project with compilation errors,
 fails the whole discovery. Symbol IDs remain repository-relative and identical
-whether a file was reached directly or through references.
+whether a file was reached directly or through references; edges and imports are
+only recorded within the configuration that resolved them.
 ## Nodes and identity
 
 The graph contains a node per source module and per supported declaration:

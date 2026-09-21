@@ -100,10 +100,10 @@ implementation, and statically resolved direct calls. It does not establish
 runtime behavior or claim that an authored model is verified.
 
 Solution-style `tsconfig.json` files (`files: []` plus `references`) are
-supported: discovery follows project references recursively and merges the
-referenced projects into one program. A configuration selecting no files
-contributes only its references; a program with no source files at all fails
-discovery with an actionable diagnostic rather than passing.
+supported: discovery follows project references recursively and analyzes each
+referenced project with its own compiler options. A configuration selecting no
+files contributes only its references; discovering no source files at all fails
+with an actionable diagnostic rather than passing.
 
 Discovery returns diagnostics without a graph if TypeScript reports compilation
 errors. Calls inside nested functions, dynamic calls, computed properties, and
