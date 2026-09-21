@@ -41,16 +41,56 @@ associated contract. Projects declaring required contracts should expect the
 strict gate to fail until evidence verification is implemented; keep the
 default mode for models that only track pending obligations.
 
+## Coverage policy
+
+`--require-coverage none|discovery|verified` defaults to `none`. `discovery`
+fails (exit 1) when discovery examined no implementation source files at all;
+`verified` also fails when the model is not fully mapped, that is when
+assurance is `indeterminate` (or failed with nothing but unverified findings —
+configured coverage findings do not mask an empty evidence set). A gate
+failure emits a `policy.coverage_gate` error finding. Warnings and permissive
+partial coverage still exit zero, but the summary states that evidence is
+partial. An exploratory model can keep the default; an enforced architecture
+model should use `--require-coverage verified --unmodeled error
+--cross-boundary error`.
+
+## Assurance summary
+
+Successful conformance runs carry an `assurance` object and `assuranceLevel`
+in the JSON output. The summary counts, by remediation path: mapped vs
+mappable entities, verified vs declared supported relationships, unsupported
+relationships, unmapped relationship endpoints, requested vs verified
+signature checks, contracts grouped by verification class, unmodeled exports
+and boundary imports, and discovered symbol/source-file counts. The level is
+one of `fully-verified`, `partial`, `indeterminate` (valid model but
+insufficient coverage), `failed` (a verified violation), or `invalid`
+(mapping errors). There is deliberately no single coverage percentage; the
+categories have different remediation paths. A zero-symbol/zero-pass run can
+no longer be described as conformance passed: text mode reports
+`assurance indeterminate (coverage insufficient)` and, on exit zero, an
+explicit partial-evidence warning.
+
 ## Output contract
 
 `--format json` writes a single JSON object to standard output. Check
-output uses `schemaVersion: 1`:
+output uses `schemaVersion: 2` (v2 adds `assurance`; failure payloads such as
+`check.input` also carry 2; v1 consumers should ignore unknown fields):
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "ok": true,
   "exitCode": 0,
+  "assurance": {
+    "mappedEntities": 2, "mappableEntities": 2,
+    "verifiedRelationships": 1, "declaredSupportedRelationships": 1,
+    "unsupportedRelationships": 0, "unmappedRelationshipEndpoints": 0,
+    "signatureChecksVerified": 1, "signatureChecksRequested": 1,
+    "contracts": { "static": 0, "test-required": 0, "runtime/property": 0, "documentation-only": 0 },
+    "unmodeledExports": 0, "unmodeledBoundaryImports": 0,
+    "discoveredSymbols": 1, "discoveredSourceFiles": 1,
+    "level": "fully-verified"
+  },
   "diagnostics": [],
   "checks": [],
   "obligations": []

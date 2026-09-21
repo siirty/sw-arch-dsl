@@ -152,7 +152,8 @@ export async function createSourceResolver(root, model, { tsconfig = "tsconfig.j
   const discovered = discoverTypeScript(root, tsconfig);
   const conformance = discovered.ok
     ? checkConformance(model, discovered.graph)
-    : { ok: false, checks: [], diagnostics: discovered.diagnostics, discoveryFailed: true };
+    : { ok: false, checks: [], diagnostics: discovered.diagnostics, discoveryFailed: true,
+      assurance: undefined };
   const checks = conformance.checks;
   const fileText = new Map();
   if (discovered.ok && !review) {

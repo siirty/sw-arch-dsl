@@ -24,10 +24,31 @@ export interface ConformanceOptions {
   /** Severity for internal imports crossing explicitly mapped module boundaries. */
   readonly crossBoundaryImports?: "off" | "warning" | "error";
 }
+/** What the run established, grouped by remediation path; never a single percentage. */
+export interface AssuranceSummary {
+  readonly mappedEntities: number;
+  readonly mappableEntities: number;
+  readonly verifiedRelationships: number;
+  readonly declaredSupportedRelationships: number;
+  readonly unsupportedRelationships: number;
+  readonly unmappedRelationshipEndpoints: number;
+  readonly signatureChecksVerified: number;
+  readonly signatureChecksRequested: number;
+  readonly contracts: Readonly<Record<VerificationClass, number>>;
+  readonly unmodeledExports: number;
+  readonly unmodeledBoundaryImports: number;
+  readonly discoveredSymbols: number;
+  readonly discoveredSourceFiles: number;
+}
+export type AssuranceLevel =
+  | "fully-verified" | "partial" | "indeterminate" | "failed" | "invalid";
 export interface ConformanceResult {
   readonly ok: boolean;
   readonly checks: readonly ConformanceCheck[];
   readonly diagnostics: readonly ConformanceCheck[];
+  /** Amount and boundary of established evidence, separate from pass/fail. */
+  readonly assurance: AssuranceSummary;
+  readonly assuranceLevel: AssuranceLevel;
 }
 
 interface Mapping { readonly symbols: readonly ImplementationSymbol[]; readonly valid: boolean }
@@ -198,7 +219,49 @@ export function checkConformance(
     }
   }
   const diagnostics = checks.filter(check => check.status !== "pass");
-  return { ok: !diagnostics.some(d => d.severity === "error" && d.status === "fail"), checks, diagnostics };
+  const ok = !diagnostics.some(d => d.severity === "error" && d.status === "fail");
+  const assurance = buildAssurance(model, graph, mapped, checks);
+  const level: AssuranceLevel = !ok && diagnostics.some(d => d.code === "conformance.mapping_missing" || d.code === "conformance.mapping_ambiguous")
+    ? "invalid"
+    : !ok ? "failed"
+    : assurance.discoveredSourceFiles === 0 ? "indeterminate"
+    : assurance.mappedEntities === 0 ? "indeterminate"
+    : assurance.verifiedRelationships >= assurance.declaredSupportedRelationships &&
+      assurance.signatureChecksVerified >= assurance.signatureChecksRequested &&
+      assurance.unmodeledExports === 0 && assurance.unmodeledBoundaryImports === 0
+      ? "fully-verified" : "partial";
+  return { ok, checks, diagnostics, assurance, assuranceLevel: level };
+}
+
+function buildAssurance(
+  model: ArchitectureModel, graph: ImplementationGraph,
+  mapped: Map<string, Mapping>, checks: readonly ConformanceCheck[],
+): AssuranceSummary {
+  const count = (predicate: (check: ConformanceCheck) => boolean): number =>
+    checks.filter(predicate).length;
+  const relationshipChecks = checks.filter(check => check.code === "conformance.relationship");
+  const signatureChecks = checks.filter(check =>
+    check.code === "conformance.signature" || check.code === "conformance.signature_unverified");
+  return {
+    mappedEntities: model.entities.filter(entity => mapped.get(entity.id)?.valid).length,
+    mappableEntities: model.entities.length,
+    verifiedRelationships: relationshipChecks.filter(check => check.status === "pass").length,
+    declaredSupportedRelationships: relationshipChecks.length,
+    unsupportedRelationships: count(check =>
+      check.code === "conformance.relationship_unverified" && check.message.includes("unsupported")),
+    unmappedRelationshipEndpoints: count(check =>
+      check.code === "conformance.relationship_unverified" && check.message.includes("source mappings")),
+    signatureChecksVerified: signatureChecks.filter(check => check.status === "pass").length,
+    signatureChecksRequested: signatureChecks.length,
+    contracts: Object.fromEntries((["static", "test-required", "runtime/property", "documentation-only"] as const)
+      .map(verificationClass => [verificationClass, count(check =>
+        check.code === "conformance.contract_unverified" && check.verification === verificationClass)])) as
+      Record<VerificationClass, number>,
+    unmodeledExports: count(check => check.code === "conformance.unmodeled_export"),
+    unmodeledBoundaryImports: count(check => check.code === "conformance.unmodeled_boundary_import"),
+    discoveredSymbols: graph.symbols.filter(symbol => symbol.kind !== "module").length,
+    discoveredSourceFiles: new Set(graph.symbols.map(symbol => symbol.path)).size,
+  };
 }
 
 function compareSignature(

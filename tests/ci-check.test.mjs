@@ -16,10 +16,13 @@ test("CI command passes a complete fixture and reports stable JSON", () => {
   const result = run(fixture);
   assert.equal(result.status, 0, result.stdout + result.stderr);
   const output = JSON.parse(result.stdout);
-  assert.equal(output.schemaVersion, 1);
+  assert.equal(output.schemaVersion, 2);
   assert.equal(output.ok, true);
   assert.equal(output.exitCode, 0);
   assert.deepEqual(output.obligations, []);
+  assert.equal(output.assurance.level, "fully-verified");
+  assert.ok(output.assurance.discoveredSourceFiles > 0);
+  assert.equal(output.assurance.mappedEntities, output.assurance.mappableEntities);
   assert.ok(output.checks.some(c => c.subject === "greet" && c.code === "conformance.signature" &&
     c.status === "pass"));
 });
