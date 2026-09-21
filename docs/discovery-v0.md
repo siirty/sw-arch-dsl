@@ -5,6 +5,24 @@ compiler project and returns an `ImplementationGraph`. It is independent of the
 authored `ArchitectureModel`: an observed edge is evidence of a statically
 resolved source relationship, not proof of a behavior contract.
 
+## Configurations and project references
+
+`tsconfig` selects the starting configuration inside the project root. Discovery
+follows `references` recursively: every configuration reachable from the
+selected one contributes its input files to one program, and a file reached
+through several references is discovered once. A configuration whose inputs are
+empty (for example a solution-style `tsconfig.json` with `files: []`) is not an
+error; it contributes only its references and is noted with a
+`discovery.empty_configuration` diagnostic. When more than one configuration is
+analyzed, a `discovery.references_followed` diagnostic names them all.
+
+An effective program with no source files fails discovery with
+`discovery.no_source_files` instead of passing. The checked source universe is
+therefore exactly the selected configuration plus its transitive references;
+discovery never returns a successful empty graph. A referenced configuration
+that cannot be read or parsed, or a referenced project with compilation errors,
+fails the whole discovery. Symbol IDs remain repository-relative and identical
+whether a file was reached directly or through references.
 ## Nodes and identity
 
 The graph contains a node per source module and per supported declaration:

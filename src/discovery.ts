@@ -60,6 +60,8 @@ export type DiscoveryResult =
   | { readonly ok: true; readonly graph: ImplementationGraph; readonly diagnostics: readonly DiscoveryDiagnostic[] }
   | { readonly ok: false; readonly diagnostics: readonly DiscoveryDiagnostic[] };
 
+const order = (a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0;
+
 function pathInRoot(root: string, path: string): string | undefined {
   const absolute = ts.sys.resolvePath(path).replaceAll("\\", "/");
   return absolute.startsWith(root + "/") ? absolute.slice(root.length + 1) : undefined;
@@ -98,43 +100,107 @@ function isAnonymousDefault(node: ts.Node): boolean {
     !!ts.getModifiers(node)?.some(m => m.kind === ts.SyntaxKind.DefaultKeyword);
 }
 
+function configLocation(configPath: string, root: string): ImplementationLocation {
+  const file = pathInRoot(root, configPath) ?? configPath;
+  return { file, start: { line: 1, column: 1, offset: 0 }, end: { line: 1, column: 1, offset: 0 } };
+}
+
 function canonicalSymbol(checker: ts.TypeChecker, symbol: ts.Symbol): ts.Symbol {
   return symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
 }
 
-/** Analyze one tsconfig project. Discovery reads code but never evaluates it. */
+/**
+ * Analyze one tsconfig project, following project references. Discovery reads
+ * code but never evaluates it.
+ */
 export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.json"): DiscoveryResult {
   const root = ts.sys.resolvePath(projectRoot).replaceAll("\\", "/").replace(/\/$/, "");
-  const configPath = ts.sys.resolvePath(root + "/" + tsconfig).replaceAll("\\", "/");
   const diagnostics: DiscoveryDiagnostic[] = [];
-  if (!pathInRoot(root, configPath)) {
+  const startPath = ts.sys.resolvePath(root + "/" + tsconfig).replaceAll("\\", "/");
+  if (!pathInRoot(root, startPath)) {
     return { ok: false, diagnostics: [{ code: "discovery.config_path", message: "tsconfig must be inside the project root." }] };
   }
-  const config = ts.readConfigFile(configPath, ts.sys.readFile);
-  if (config.error) {
-    return { ok: false, diagnostics: [{ code: "discovery.config", message: ts.flattenDiagnosticMessageText(config.error.messageText, "\n") }] };
-  }
-  const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys, configPath.slice(0, configPath.lastIndexOf("/")), undefined, configPath);
-  if (parsed.errors.length) {
-    return { ok: false, diagnostics: parsed.errors.map(d => ({
-      code: "discovery.config",
-      message: ts.flattenDiagnosticMessageText(d.messageText, "\n"),
-    })) };
-  }
-  const program = ts.createProgram({ rootNames: parsed.fileNames, options: parsed.options });
+  // A solution configuration may reference other projects; every referenced
+  // project reachable from the selected configuration belongs to one program.
+  const configs: { configPath: string; parsed: ts.ParsedCommandLine; emptyInputs: boolean }[] = [];
+  const errors: DiscoveryDiagnostic[] = [];
+  const collect = (configPath: string, via: string | undefined): boolean => {
+    if (configs.some(entry => entry.configPath === configPath)) return true;
+    const config = ts.readConfigFile(configPath, ts.sys.readFile);
+    if (config.error) {
+      errors.push({ code: "discovery.config",
+        message: ts.flattenDiagnosticMessageText(config.error.messageText, "\n"),
+        ...(via ? { location: configLocation(via, root) } : {}) });
+      return false;
+    }
+    const parsed = ts.parseJsonConfigFileContent(config.config, ts.sys,
+      configPath.slice(0, configPath.lastIndexOf("/")), undefined, configPath);
+    // A configuration that selects no inputs is empty, not invalid: it may
+    // still contribute references, and the combined program decides coverage.
+    const hardErrors = parsed.errors.filter(d => d.code !== 18002 && d.code !== 18003);
+    const emptyInputs = parsed.fileNames.length === 0 &&
+      parsed.errors.some(d => d.code === 18002 || d.code === 18003);
+    if (hardErrors.length) {
+      for (const d of hardErrors) {
+        errors.push({ code: "discovery.config",
+          message: ts.flattenDiagnosticMessageText(d.messageText, "\n"), ...(via ? { location: configLocation(via, root) } : {}) });
+      }
+      return false;
+    }
+    configs.push({ configPath, parsed, emptyInputs });
+    const viaRelative = pathInRoot(root, configPath) ?? configPath;
+    for (const reference of parsed.projectReferences ?? []) {
+      if (!collect(reference.path, viaRelative)) return false;
+    }
+    return true;
+  };
+  if (!collect(startPath, undefined)) return { ok: false, diagnostics: errors };
+
+  const selected = configs[configs.length - 1]!;
+  const mergedOptions = { ...selected.parsed.options };
+  for (const { parsed } of configs) mergedOptions.paths = { ...parsed.options.paths, ...mergedOptions.paths };
+  const program = ts.createProgram({
+    rootNames: configs.flatMap(({ parsed }) => parsed.fileNames),
+    options: mergedOptions,
+    ...(selected.parsed.projectReferences ? { projectReferences: selected.parsed.projectReferences } : {}),
+  });
   const checker = program.getTypeChecker();
   const sourceFiles = program.getSourceFiles().filter(file =>
     !file.isDeclarationFile && pathInRoot(root, file.fileName) !== undefined,
   ).sort((a, b) => a.fileName.localeCompare(b.fileName, "en"));
   // A broken project must not produce a graph that appears authoritative.
-  const errors = ts.getPreEmitDiagnostics(program).filter(d => d.category === ts.DiagnosticCategory.Error);
-  if (errors.length) {
-    return { ok: false, diagnostics: errors.map(d => ({
+  const compileErrors = ts.getPreEmitDiagnostics(program).filter(d => d.category === ts.DiagnosticCategory.Error);
+  if (compileErrors.length) {
+    return { ok: false, diagnostics: compileErrors.map(d => ({
       code: "discovery.typescript",
       message: ts.flattenDiagnosticMessageText(d.messageText, "\n"),
       ...(d.file && d.start !== undefined
         ? { location: spanAt(d.file, d.start, d.length ?? 0, root) } : {}),
     })) };
+  }
+  diagnostics.push(...errors);
+  const relativeConfigs = () => configs.map(entry => pathInRoot(root, entry.configPath) ?? entry.configPath).sort((a, b) => order(a, b));
+  if (configs.length > 1) {
+    diagnostics.push({
+      code: "discovery.references_followed",
+      message: `Analyzed ${configs.length} configurations: ${relativeConfigs().join(", ")}.`,
+    });
+  }
+  for (const entry of configs.filter(candidate => candidate.emptyInputs)) {
+    diagnostics.push({
+      code: "discovery.empty_configuration",
+      message: `${pathInRoot(root, entry.configPath) ?? entry.configPath} selects no source files; it contributes only its references.`,
+    });
+  }
+  // An empty program is not a successful check: the referenced projects must
+  // contribute their source, or the run must say which coverage was absent.
+  if (!sourceFiles.length) {
+    return { ok: false, diagnostics: [...diagnostics, {
+      code: "discovery.no_source_files",
+      message: configs.length > 1
+        ? "No implementation source files were discovered from the selected configuration or its references."
+        : "No implementation source files were discovered; the configuration selects no source files.",
+    }] };
   }
 
   const records = new Map<string, { value: ImplementationSymbol; tsSymbol?: ts.Symbol }>();
@@ -247,7 +313,7 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
     for (const statement of file.statements) {
       if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
         const specifier = statement.moduleSpecifier.text;
-        const resolved = ts.resolveModuleName(specifier, file.fileName, parsed.options, ts.sys).resolvedModule?.resolvedFileName;
+        const resolved = ts.resolveModuleName(specifier, file.fileName, mergedOptions, ts.sys).resolvedModule?.resolvedFileName;
         const to = resolved && pathInRoot(root, resolved) ? key(pathInRoot(root, resolved)!, []) : undefined;
         imports.push({ from: moduleId(file), specifier, ...(to && records.has(to) ? { to } : {}),
           location: span(statement, file, root) });
