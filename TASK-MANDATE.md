@@ -47,6 +47,15 @@ The feature branch itself is NOT merged into main until the user reviews it.
 
 ## STATUS LOG
 
+- PR #45 (follow-up to #43) MERGED at 5492886. RACE FOUND during base
+  verification: GitHub merged PR #43 while its review-fix commit 6e8477a was
+  still being pushed, so the fix never reached the feature branch (merge
+  recorded only 2bf00da; branch tip 6e8477a was NOT an ancestor). Found by
+  verifying merge-base ancestry AFTER merge, not by trusting the merged
+  state. Carried 6e8477a via cherry-pick PR #45. LESSON: after every
+  `gh pr merge`, verify `git merge-base --is-ancestor origin/<pr-branch>
+  origin/<base>`; if the tip is not an ancestor, cherry-pick the missing
+  commits into a follow-up PR. Also deleted the stale PR branch.
 - PR #43 (issue #30) MERGED into feature/arch-discovery-v1 at 7141fa4 after
   review-fix commit 6e8477a. Reviewer initially FAILED (3 verified findings):
   duplicate edges for method-parented nested callables (isRootCallable only
