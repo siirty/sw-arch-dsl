@@ -47,6 +47,14 @@ The feature branch itself is NOT merged into main until the user reviews it.
 
 ## STATUS LOG
 
+- PR #41 (issue #31) MERGED into feature/arch-discovery-v1 at c46c4fd after
+  review-fix commit f9f7f89. Reviewer PASSED it (verified gate safety, no
+  masking of indeterminate coverage by unmodeled findings, deterministic
+  ladder, unchanged default behavior). 5 non-blocking suggestions applied.
+  New: AssuranceSummary + assuranceLevel on checkConformance;
+  --require-coverage none|discovery|verified; JSON schemaVersion 2 with
+  assurance; text mode never prints bare "passed" for partial evidence;
+  review mode shows the assurance line first. Tests 72/72.
 - PR #39 (issue #29) MERGED into feature/arch-discovery-v1 at a206c18 after
   review-fix commit 8ceb7e4. Reviewer initially FAILED the PR (4 findings,
   all verified empirically): merged-program took leaf config's compiler
