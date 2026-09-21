@@ -3,7 +3,7 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
 import { checkConformance, discoverTypeScript, listContractObligations, parseModel } from "../dist/src/index.js";
 
-const usage = "Usage: swarch check [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--unmodeled off|warning|error] [--cross-boundary off|warning|error] [--require-obligations none|test|all] [--format text|json] | swarch obligations [--project DIR] [--model FILE_OR_DIR] [--format text|json] | swarch diff --base REV --head REV [--project DIR] [--model FILE_OR_DIR] | swarch view [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--base REV --head REV]";
+const usage = "Usage: swarch check [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--unmodeled off|warning|error] [--cross-boundary off|warning|error] [--require-obligations none|test|all] [--require-coverage none|discovery|verified] [--format text|json] | swarch obligations [--project DIR] [--model FILE_OR_DIR] [--format text|json] | swarch diff --base REV --head REV [--project DIR] [--model FILE_OR_DIR] | swarch view [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--base REV --head REV]";
 const args = process.argv.slice(2);
 if (args[0] === "diff") {
   const { runDiff } = await import("./diff.mjs");
@@ -17,7 +17,7 @@ if (args[0] === "diff") {
   process.exitCode = 2;
 } else {
   const obligationMode = args[0] === "obligations";
-  const flags = { project: ".", model: "architecture", tsconfig: "tsconfig.json", unmodeled: "warning", "cross-boundary": "warning", "require-obligations": "none", format: "text" };
+  const flags = { project: ".", model: "architecture", tsconfig: "tsconfig.json", unmodeled: "warning", "cross-boundary": "warning", "require-obligations": "none", "require-coverage": "none", format: "text" };
   let invalid;
   for (let i = 1; i < args.length; i += 2) {
     const name = args[i]?.replace(/^--/, "");
@@ -30,7 +30,8 @@ if (args[0] === "diff") {
   if (!["off", "warning", "error"].includes(flags.unmodeled) ||
       !["off", "warning", "error"].includes(flags["cross-boundary"]) ||
       !["text", "json"].includes(flags.format) ||
-      !["none", "test", "all"].includes(flags["require-obligations"])) invalid ??= "Invalid option value.";
+      !["none", "test", "all"].includes(flags["require-obligations"]) ||
+      !["none", "discovery", "verified"].includes(flags["require-coverage"])) invalid ??= "Invalid option value.";
   if (invalid) {
     if (flags.format === "json") console.log(JSON.stringify({ schemaVersion: 1, ok: false, exitCode: 2, diagnostics: [{ code: "check.input", message: invalid }], checks: [], obligations: [] }));
     else console.error(`${invalid}\n${usage}`);
@@ -71,6 +72,26 @@ if (args[0] === "diff") {
             unmodeledExports: flags.unmodeled, crossBoundaryImports: flags["cross-boundary"],
           })
           : undefined;
+        // A non-vacuous-discovery policy turns vacuous coverage into exit 1. The gate
+        // recomputes evidence coverage from the assurance summary itself: configured
+        // coverage findings (unmodeled exports/boundary imports) otherwise flip the level
+        // to "failed" and hide that the model established no evidence at all.
+        const coverageGate = flags["require-coverage"] === "none" ? 0
+          : !discovered?.ok ? 0
+          : flags["require-coverage"] === "discovery"
+            ? (result.assurance.discoveredSourceFiles === 0 ? 1 : 0)
+            : (result.assuranceLevel === "indeterminate" ||
+              (result.assuranceLevel === "failed" && result.diagnostics.every(d =>
+                ["conformance.unmodeled_export", "conformance.unmodeled_boundary_import",
+                  "conformance.relationship_unverified", "conformance.signature_unverified",
+                  "conformance.contract_unverified"].includes(d.code)) ? 1 : 0));
+        const coverageFinding = coverageGate ? {
+          code: "policy.coverage_gate", subject: "assurance", status: "fail", severity: "error",
+          verification: "static",
+          message: flags["require-coverage"] === "discovery"
+            ? "Required non-vacuous discovery: no implementation source files were examined."
+            : "Required verified coverage: the model is not fully mapped; assurance is indeterminate.",
+        } : undefined;
         const obligations = parsed.ok ? listContractObligations(parsed.model).map(item => ({
           ...item,
           required: flags["require-obligations"] === "all" ||
@@ -85,10 +106,13 @@ if (args[0] === "diff") {
         const diagnostics = result
           ? checks.filter(check => check.status !== "pass")
           : (parsed.ok ? discovered?.diagnostics ?? [] : parsed.diagnostics);
+        if (coverageFinding) diagnostics.push(coverageFinding);
         const exitCode = !parsed.ok || !discovered?.ok ? 2
           : diagnostics.some(item => item.severity === "error") ? 1 : 0;
         if (flags.format === "json") {
-          console.log(JSON.stringify({ schemaVersion: 1, ok: exitCode === 0, exitCode, diagnostics, checks, obligations }, null, 2));
+          const assurance = result ? { ...result.assurance, level: result.assuranceLevel } : undefined;
+          console.log(JSON.stringify({ schemaVersion: 2, ok: exitCode === 0, exitCode,
+            ...(assurance ? { assurance } : {}), diagnostics, checks, obligations }, null, 2));
         } else {
           for (const d of diagnostics) {
             const where = d.modelLocation ?? d.location ?? d.sourceLocation;
@@ -97,7 +121,19 @@ if (args[0] === "diff") {
               ? ` [source: ${d.sourceLocation.file}:${d.sourceLocation.start.line}:${d.sourceLocation.start.column}]` : "";
             console.log(`${at}${d.severity ?? "error"} ${d.code}: ${d.message}${source}`);
           }
-          if (result) console.log(`Conformance: ${exitCode === 0 ? "passed" : "failed"} (${checks.filter(c => c.status === "pass").length} verified; ${diagnostics.length} findings).`);
+          if (result) {
+            const a = result.assurance;
+            const levelText = { "fully-verified": "fully verified", partial: "partially verified",
+              indeterminate: "indeterminate (coverage insufficient)", failed: "failed", invalid: "invalid" }[result.assuranceLevel];
+            console.log(`Conformance: ${exitCode === 0 ? "no errors" : "failed"} — assurance ${levelText} ` +
+              `(${a.mappedEntities}/${a.mappableEntities} entities mapped; ` +
+              `${a.verifiedRelationships}/${a.declaredSupportedRelationships} supported relationships verified; ` +
+              `${a.discoveredSourceFiles} source files, ${a.discoveredSymbols} symbols discovered; ` +
+              `${diagnostics.length} findings).`);
+            if (result.assuranceLevel === "indeterminate" && exitCode === 0) {
+              console.log("Warning: the model passed only because coverage was not required; evidence is partial.");
+            }
+          }
         }
         process.exitCode = exitCode;
       }
