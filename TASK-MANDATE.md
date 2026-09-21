@@ -47,6 +47,15 @@ The feature branch itself is NOT merged into main until the user reviews it.
 
 ## STATUS LOG
 
+- PR #43 (issue #30) MERGED into feature/arch-discovery-v1 at 7141fa4 after
+  review-fix commit 6e8477a. Reviewer initially FAILED (3 verified findings):
+  duplicate edges for method-parented nested callables (isRootCallable only
+  excluded function parents); silent identity collision for same-named
+  function expressions (second record dropped); findDeclaration missing the
+  Class/property form. All fixed + 3 regression tests; 79/79 local green.
+  Lesson: when a helper returns a derived name, carry the declaring name
+  separately for collision checks; a "root only" scan filter must consider
+  every kind that walks bodies at top level (methods included).
 - PR #41 (issue #31) MERGED into feature/arch-discovery-v1 at c46c4fd after
   review-fix commit f9f7f89. Reviewer PASSED it (verified gate safety, no
   masking of indeterminate coverage by unmodeled findings, deterministic
