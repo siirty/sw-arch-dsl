@@ -47,4 +47,9 @@ The feature branch itself is NOT merged into main until the user reviews it.
 
 ## STATUS LOG
 
-- (pending)
+- 2026-09-21: CI billing outage confirmed at account level (all runs fail in
+  ~3s, zero steps; annotation: "recent account payments have failed or your
+  spending limit needs to be increased"). User authorized a standing override:
+  merge on local `npm test` green, note "CI billing down" in each PR body and
+  here. The local gate is `npm test` (build + node --test, 57/57 at start).
+  Runner CI becomes the gate again as soon as runs execute.
