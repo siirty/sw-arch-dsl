@@ -47,6 +47,18 @@ The feature branch itself is NOT merged into main until the user reviews it.
 
 ## STATUS LOG
 
+- PR #39 (issue #29) MERGED into feature/arch-discovery-v1 at a206c18 after
+  review-fix commit 8ceb7e4. Reviewer initially FAILED the PR (4 findings,
+  all verified empirically): merged-program took leaf config's compiler
+  options (strict flip both ways); paths merged without baseUrl broke real
+  composite workspaces; empty_configuration never fired for solution-style
+  files:[] on TS 5.9; directory-style references aborted discovery. All fixed
+  structurally: per-configuration programs (own options/checker) merged into
+  one graph; directory references resolve to <dir>/tsconfig.json; empty
+  classification by effective input count; out-of-root referenced configs
+  contribute nothing. Tests 65/65 local green. Lesson: per-config programs,
+  never merged option sets; directory-style refs must be normalized; verify
+  reviewer findings with a live repro before accepting OR rejecting them.
 - 2026-09-21: CI billing outage confirmed at account level (all runs fail in
   ~3s, zero steps; annotation: "recent account payments have failed or your
   spending limit needs to be increased"). User authorized a standing override:
