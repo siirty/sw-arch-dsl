@@ -12,15 +12,24 @@ The feature branch itself is NOT merged into main until the user reviews it.
 
 ## Backlog and execution order
 
-1. #29 Follow TypeScript project references and reject vacuous discovery
-2. #31 Report conformance assurance and fail indeterminate checks by policy
-3. #30 Discover named function expressions and nested React handlers
-4. #34 Mark implementation-only changes on mapped architecture nodes
-5. #35 Add model search, filters, and zoom-to-fit for large reviews
-6. #32 Represent framework-mediated state changes without false call edges
-7. #36 Model structured boundary types and data transformations
-8. #33 Attach test and runtime evidence to contract obligations
-9. #37 Add pluggable source adapters and PostgreSQL architecture discovery
+1. #29 Follow TypeScript project references and reject vacuous discovery ✅ (PR #39)
+2. #31 Report conformance assurance and fail indeterminate checks by policy ✅ (PR #41)
+3. #30 Discover named function expressions and nested React handlers ✅ (PR #43 + follow-up #45)
+4. #34 Mark implementation-only changes on mapped architecture nodes (PR #48 — open, CI blocked, see below)
+5. #49 Pluggable implementation-discovery adapter boundary (carved out of #37, 2026-09-22, user-approved reorder)
+6. #50 Rust implementation-discovery adapter (bike-training-core + bridge crate)
+7. #32 Represent framework-mediated state changes without false call edges
+8. #51 Dart/Flutter implementation-discovery adapter (melos workspace; needs #32's seams)
+9. #35 Add model search, filters, and zoom-to-fit for large reviews
+10. #36 Model structured boundary types and data transformations
+11. #37 PostgreSQL architecture discovery (refocused: adapter only; boundary moved to #49; serves travel-planner#152)
+12. #33 Attach test and runtime evidence to contract obligations
+
+Reorder rationale (2026-09-22, user-approved): the DSL is being adopted by the bike-training
+app (Flutter/Dart + Rust, two repos). That needs the adapter boundary (#49) before any
+non-TypeScript adapter; Rust (#50) serves both bike repos; #32 must precede the Dart adapter
+(#51) so framework/frb seams are not modeled as false call edges. #37 is refocused to the
+PostgreSQL adapter only and stays where it serves the travel planner.
 
 #29 must land before #31 (policy reads its counts). #30 must land before #34
 (implementation-change projection needs nested callables discovered).
@@ -46,6 +55,21 @@ The feature branch itself is NOT merged into main until the user reviews it.
   slices).
 
 ## STATUS LOG
+
+- PR #48 (issue #34) OPEN as of 2026-09-22. CI is BLOCKED: GitHub reports "The job
+  was not started because recent account payments have failed or your spending limit
+  needs to be increased" — jobs never start (billing failure, not test failure).
+  Local gate is green: npm run check + npm test 89/89 on issue/34-impl-changes at
+  d317b8e. Work resumed in the same session on #49; PR #48 merges when CI is
+  restored OR the user authorizes a local-green merge (precedent: Sep 22 recorded
+  on PRs #39/#41/#43).
+- Implementation-change work (issue/34-impl-changes, d317b8e) resumed from an
+  uncommitted WIP with 2 failing tests. Fixes landed on-branch: per-symbol span
+  comparison (body-only edits no longer mark same-file siblings changed), explicit
+  "ambiguous" classification (overloads no longer collapse to unresolved),
+  reordering so unresolved beats moved, moved-with-unchanged-body semantics,
+  affected-flows projection test fixed to valid DSL (flow at model root,
+  "step @id Target"). 89/89 green.
 
 - PR #45 (follow-up to #43) MERGED at 5492886. RACE FOUND during base
   verification: GitHub merged PR #43 while its review-fix commit 6e8477a was
