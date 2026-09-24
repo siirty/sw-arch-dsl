@@ -21,7 +21,10 @@ A configuration whose inputs are empty (for example a solution-style
 `tsconfig.json` with `files: []`, or an `include` that matches nothing) is not
 an error; it contributes only its references and is noted with a
 `discovery.empty_configuration` diagnostic. When more than one configuration is
-analyzed, a `discovery.references_followed` diagnostic names them all.
+analyzed, a `discovery.references_followed` diagnostic names them all. A file
+reached through several references is analyzed only by the first configuration
+in that order, including its import declarations: later configurations do not
+re-analyze it and do not re-record its imports.
 
 Discovering no source files at all fails discovery with
 `discovery.no_source_files` instead of passing. The checked source universe is

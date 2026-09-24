@@ -182,3 +182,47 @@ test("a single configuration selecting no files also fails instead of passing", 
     await rm(temp, { recursive: true, force: true });
   }
 });
+
+test("a file included by two configurations records imports and symbols exactly once", async () => {
+  const temp = await mkdtemp(join(tmpdir(), "swarch-references-shared-imports-"));
+  try {
+    await mkdir(join(temp, "src"), { recursive: true });
+    await writeFile(join(temp, "src", "shared.ts"),
+      "import { helper } from \"./helper.js\";\n" +
+      "export function shared(): string { return helper(); }\n");
+    await writeFile(join(temp, "src", "helper.ts"), "export function helper(): string { return \"h\"; }\n");
+    await writeFile(join(temp, "tsconfig.one.json"), JSON.stringify({
+      compilerOptions: { strict: true, target: "ES2022", module: "NodeNext", moduleResolution: "NodeNext", noEmit: true },
+      include: ["src/**/*.ts"],
+    }));
+    await writeFile(join(temp, "tsconfig.two.json"), JSON.stringify({
+      compilerOptions: { strict: true, target: "ES2022", module: "NodeNext", moduleResolution: "NodeNext", noEmit: true },
+      include: ["src/**/*.ts"],
+    }));
+    await writeFile(join(temp, "tsconfig.json"), JSON.stringify({
+      files: [],
+      references: [{ path: "./tsconfig.one.json" }, { path: "./tsconfig.two.json" }],
+    }));
+    const result = discoverTypeScript(temp);
+    assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
+    const graph = result.graph;
+    // No duplicated symbols for the shared file.
+    const sharedSymbols = graph.symbols.filter(s => s.path === "src/shared.ts");
+    const ids = sharedSymbols.map(s => s.id);
+    assert.equal(ids.length, new Set(ids).size, JSON.stringify(ids));
+    // The shared file's imports are recorded exactly once, with the internal
+    // target kept.
+    const fromModule = graph.symbols.find(s => s.path === "src/shared.ts" && s.symbols.length === 0).id;
+    const sharedImports = graph.imports.filter(i => i.from === fromModule);
+    assert.deepEqual(sharedImports.map(i => i.specifier), ["./helper.js"],
+      JSON.stringify(sharedImports));
+    // The resolved internal import keeps its target.
+    const helperModule = graph.symbols.find(s => s.path === "src/helper.ts" && s.symbols.length === 0).id;
+    assert.equal(sharedImports.find(i => i.specifier === "./helper.js").to, helperModule);
+    // Deterministic across runs.
+    const again = discoverTypeScript(temp);
+    assert.deepEqual(again, result);
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});

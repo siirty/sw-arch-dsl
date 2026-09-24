@@ -191,6 +191,9 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
   const imports: ImplementationImport[] = [];
   const uncertainCalls: ImplementationEdge[] = [];
   const processedFiles = new Set<string>();
+  // Import declarations are keyed separately from the symbol walk below: the
+  // symbol guard fills within the per-file walk, before imports are recorded.
+  const importedFiles = new Set<string>();
   let discoveredFiles = 0;
   // Each configuration compiles with its own compiler options and checker:
   // merging option sets across projects would silently apply one project's
@@ -376,7 +379,14 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
       const to = target(h.type.expression);
       if (to) edges.push({ kind: h.kind, from: h.from, to, location: span(h.type, h.file, root) });
     }
+    // Import declarations are recorded once per file, by the configuration
+    // that analyzed it first (the same first-config-wins rule as symbols);
+    // a shared file must not contribute duplicate import edges, which would
+    // double boundary findings and unmodeledBoundaryImports.
     for (const file of sourceFiles) {
+      const absolute = ts.sys.resolvePath(file.fileName);
+      if (importedFiles.has(absolute)) continue;
+      importedFiles.add(absolute);
       for (const statement of file.statements) {
         if (ts.isImportDeclaration(statement) && ts.isStringLiteral(statement.moduleSpecifier)) {
           const specifier = statement.moduleSpecifier.text;
