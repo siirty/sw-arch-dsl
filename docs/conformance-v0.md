@@ -72,11 +72,14 @@ Or install/link the package and run `swarch check`. `--model` accepts a file
 or directory containing `.sg` files; directories are traversed recursively.
 `--unmodeled off|warning|error` and `--cross-boundary off|warning|error`
 control coverage findings. `--format json` emits a versioned envelope with
-`{ schemaVersion, ok, exitCode, diagnostics, checks, obligations }` for tools.
-See [CI integration](ci-check-v1.md) for the complete output contract and
-`--require-obligations` policy. Text output includes the model location and, where
-available, the observed source location. A missing mapping has no observed
-source location to report.
+`{ schemaVersion, ok, exitCode, assurance, diagnostics, checks, obligations }`
+for tools; `schemaVersion` is currently `2`, which adds `assurance` (with the
+overall level as its nested `level` field). Failure payloads such as
+`check.input` also carry `schemaVersion: 2`; v1 consumers should ignore
+unknown fields. See [CI integration](ci-check-v1.md) for the complete output
+contract and `--require-obligations` policy. Text output includes the model
+location and, where available, the observed source location. A missing
+mapping has no observed source location to report.
 
 Every check contains `code`, `subject`, `status` (`pass`, `fail`,
 `unverified`), `severity`, `verification` (`static`,

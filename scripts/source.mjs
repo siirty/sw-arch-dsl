@@ -65,6 +65,7 @@ export function findDeclaration(content, path, segments, kind) {
   function walk(node, names) {
     let name;
     let nodeKind;
+    let callable;
     if (ts.isClassDeclaration(node)) { name = node.name?.text ?? "default"; nodeKind = "class"; }
     else if (ts.isInterfaceDeclaration(node)) { name = node.name?.text; nodeKind = "interface"; }
     else if (ts.isFunctionDeclaration(node)) { name = node.name?.text ?? "default"; nodeKind = "function"; }
@@ -73,12 +74,30 @@ export function findDeclaration(content, path, segments, kind) {
     }
     else if (ts.isEnumDeclaration(node)) { name = node.name.text; nodeKind = "enum"; }
     else if (ts.isTypeAliasDeclaration(node)) { name = node.name.text; nodeKind = "type"; }
+    else if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) &&
+      node.initializer && (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))) {
+      name = node.name.text;
+      nodeKind = "function";
+      callable = node.initializer;
+    }
+    else if (ts.isPropertyDeclaration(node) && ts.isIdentifier(node.name) &&
+      node.initializer && (ts.isArrowFunction(node.initializer) || ts.isFunctionExpression(node.initializer))) {
+      name = node.name.text;
+      nodeKind = "function";
+      callable = node.initializer;
+    }
     const current = name ? [...names, name] : names;
     if (nodeKind === kind && current.length === segments.length && current.every((part, i) => part === segments[i])) {
       // Prefer the implementation to overload declarations, like discovery v0.
-      if (!found || node.body) found = node;
+      // Callable-variable collisions keep the FIRST match, mirroring discovery's
+      // records guard for a shared identity.
+      const candidate = callable ?? node;
+      if (!found || (candidate.body && !found.body)) found = candidate;
     }
-    if (ts.isSourceFile(node) || ts.isClassDeclaration(node) || ts.isInterfaceDeclaration(node))
+    if (ts.isSourceFile(node) || ts.isClassDeclaration(node) || ts.isInterfaceDeclaration(node) ||
+        ts.isVariableStatement(node) || ts.isVariableDeclarationList(node) || ts.isBlock(node) ||
+        (found !== node && (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) ||
+          ts.isArrowFunction(node) || ts.isFunctionExpression(node))))
       ts.forEachChild(node, child => walk(child, current));
   }
   walk(file, []);
@@ -150,9 +169,15 @@ export async function createSourceResolver(root, model, { tsconfig = "tsconfig.j
     review = { base: baseSha, head: headSha, previous };
   }
   const discovered = discoverTypeScript(root, tsconfig);
+  // checkConformance returns the assurance level as a sibling of the summary;
+  // the review payload mirrors the CLI's shape with a merged `assurance.level`.
   const conformance = discovered.ok
-    ? checkConformance(model, discovered.graph)
-    : { ok: false, checks: [], diagnostics: discovered.diagnostics, discoveryFailed: true };
+    ? (() => {
+      const result = checkConformance(model, discovered.graph);
+      return { ...result, assurance: { ...result.assurance, level: result.assuranceLevel } };
+    })()
+    : { ok: false, checks: [], diagnostics: discovered.diagnostics, discoveryFailed: true,
+      assurance: undefined };
   const checks = conformance.checks;
   const fileText = new Map();
   if (discovered.ok && !review) {

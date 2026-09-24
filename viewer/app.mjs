@@ -146,6 +146,21 @@ function renderReview() {
     `${warnings} warnings`, `${unverified} unverified`,
   ];
   document.querySelector("#review-summary").replaceChildren(...stats.map(stat => element("span", "review-stat", stat)));
+  // Assurance first: the reviewer reads scope of evidence before any finding.
+  const assurance = review.conformance.assurance;
+  if (assurance) {
+    const levelText = { "fully-verified": "fully verified", partial: "partially mapped",
+      indeterminate: "illustrative only (insufficient coverage)", failed: "failed", invalid: "invalid" }[assurance.level];
+    const line = element("p", "review-note assurance-summary",
+      `Assurance: ${levelText} — ${assurance.mappedEntities}/${assurance.mappableEntities} entities mapped, ` +
+      `${assurance.verifiedRelationships}/${assurance.declaredSupportedRelationships} supported relationships verified, ` +
+      `${assurance.discoveredSourceFiles} source files discovered.`);
+    line.setAttribute("role", "status");
+    reviewFindings.replaceChildren(element("h2", "", "Head conformance"), line);
+    reviewFindings.dataset.hasAssurance = "1";
+  } else {
+    reviewFindings.replaceChildren(element("h2", "", "Head conformance"));
+  }
   reviewChanges.replaceChildren(element("h2", "", "Declared changes"));
   for (const [group, items] of [["entities", diff.entities], ["relationships", diff.relationships],
     ["forbiddenRelationships", diff.forbiddenRelationships], ["flows", diff.flows]]) {
@@ -160,7 +175,8 @@ function renderReview() {
       ?? { id: move.entityId, change: "modified", fields: [], before: review.baseModel.entities.find(item => item.id === move.entityId),
         after: headModel.entities.find(item => item.id === move.entityId) })));
   if (!count && !diff.containmentMoves.length) reviewChanges.append(element("p", "review-note", "No declared model changes. Implementation changes may still exist."));
-  reviewFindings.replaceChildren(element("h2", "", "Head conformance"));
+  if (!reviewFindings.dataset.hasAssurance) reviewFindings.replaceChildren(element("h2", "", "Head conformance"));
+  delete reviewFindings.dataset.hasAssurance;
   if (review.conformance.discoveryFailed) {
     for (const diagnostic of review.conformance.diagnostics)
       reviewFindings.append(element("p", "review-entry fail", `Discovery failed · ${diagnostic.message}`));

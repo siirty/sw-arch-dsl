@@ -99,9 +99,19 @@ The graph records module imports, containment, inheritance, interface
 implementation, and statically resolved direct calls. It does not establish
 runtime behavior or claim that an authored model is verified.
 
-Discovery returns diagnostics without a graph if TypeScript reports compilation
-errors. Calls inside nested functions, dynamic calls, computed properties, and
-constructors are outside the initial call graph. See
+Solution-style `tsconfig.json` files (`files: []` plus `references`) are
+supported: discovery follows project references recursively and analyzes each
+referenced project with its own compiler options. A configuration selecting no
+files contributes only its references; discovering no source files at all fails
+with an actionable diagnostic rather than passing.
+
+Callable variables and class properties (`const handleSubmit = async () => ...`,
+class property arrows) are discovered with stable lexical identities such as
+`src/file.ts#SurveyForm/handleSubmit`, and their direct calls belong to them —
+the enclosing component is not attributed. Anonymous deferred callbacks remain
+uncertain evidence. Discovery returns diagnostics without a graph if TypeScript
+reports compilation errors. Dynamic calls, computed properties, and constructors
+are outside the call graph. See
 [the discovery contract](docs/discovery-v0.md) for identity and coverage details.
 
 ## Conformance checking

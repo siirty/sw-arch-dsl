@@ -111,3 +111,21 @@ test("viewer serves source for a model node and rejects stale mappings over HTTP
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("review conformance carries an assurance summary with a merged level", async () => {
+  const { root, base, head } = await fixture();
+  try {
+    const resolver = await createSourceResolver(root, model(), { base, head, modelPath: "architecture" });
+    const levels = new Set(["fully-verified", "partial", "indeterminate", "failed", "invalid"]);
+    const assurance = resolver.conformance.assurance;
+    assert.ok(assurance, "successful discovery must carry an assurance summary");
+    assert.ok(levels.has(assurance.level), `unexpected level ${assurance.level}`);
+    assert.ok(!("assuranceLevel" in assurance), "level must be merged, not left as a sibling");
+    // The same payload shape the viewer's review.json consumes.
+    const review = JSON.stringify({ conformance: resolver.conformance });
+    assert.ok(levels.has(JSON.parse(review).conformance.assurance.level));
+    // Without review mode the resolver shape matches too.
+    const plain = await createSourceResolver(root, model());
+    assert.ok(levels.has(plain.conformance.assurance.level));
+  } finally { await rm(root, { recursive: true, force: true }); }
+});
