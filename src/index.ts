@@ -21,6 +21,12 @@ export type {
 export { checkConformance } from "./conformance.js";
 export { listContractObligations, listTestObligations } from "./obligations.js";
 export type { ContractObligation } from "./obligations.js";
+export {
+  projectImplementationChanges, IMPLEMENTATION_CHANGE_REPORT_SCHEMA,
+} from "./impl-changes.js";
+export type {
+  ImplementationChangeReport, ImplementationChange, ImplementationChangeKind,
+} from "./impl-changes.js";
 export type {
   ConformanceCheck, ConformanceOptions, ConformanceResult, CheckStatus, Severity, VerificationClass,
 } from "./conformance.js";
