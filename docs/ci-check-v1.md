@@ -56,8 +56,9 @@ model should use `--require-coverage verified --unmodeled error
 
 ## Assurance summary
 
-Successful conformance runs carry an `assurance` object and `assuranceLevel`
-in the JSON output. The summary counts, by remediation path: mapped vs
+Successful conformance runs carry an `assurance` object in the JSON output,
+whose nested `level` states the overall level (there is no top-level
+`assuranceLevel` field). The summary counts, by remediation path: mapped vs
 mappable entities, verified vs declared supported relationships, unsupported
 relationships, unmapped relationship endpoints, requested vs verified
 signature checks, contracts grouped by verification class, unmodeled exports
