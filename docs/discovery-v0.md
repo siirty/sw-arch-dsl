@@ -90,3 +90,19 @@ The input configuration and TypeScript diagnostics are returned as structured
 discovery errors. On compilation errors no graph is returned, to avoid treating
 partial analysis as a complete discovered implementation. Comparing this graph
 to the model and reporting architectural drift belongs to issue #4.
+
+## Statement coverage
+
+Callable declarations are discovered wherever a statement may appear: directly
+in a body or module, and inside `if`/`else`, `for`, `for-of`, `for-in`,
+`while`, `do-while`, `switch` (per `case`/`default` clause), and
+`try`/`catch`/`finally` blocks. A callable's lexical identity is the same in
+all of these positions, and its body's direct calls belong to it.
+
+Still outside the walk in v0: bodies that are not statement containers —
+constructor, getter, and setter bodies (a callable declared there produces no
+symbol), object-literal method properties (`{ onClick: () => ... }`, whose
+initializer is reachable only through that container), and non-callable
+initializers such as IIFE assignments (`const now = (() => ...)()`). A
+callable declared in a method body or under a labeled statement's loop is
+discovered; the label adds no segment.

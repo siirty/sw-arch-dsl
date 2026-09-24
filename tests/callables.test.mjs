@@ -197,3 +197,94 @@ test("source drill-down resolves class-property callables at historical revision
   assert.ok(range);
   assert.equal(range.start.line, 2);
 });
+
+test("callables declared in control-flow blocks are discovered like their body-level siblings", async () => {
+  const temp = await mkdtemp(join(tmpdir(), "swarch-callables-flow-"));
+  try {
+    await mkdir(join(temp, "src"), { recursive: true });
+    await writeFile(join(temp, "src", "app.ts"), `export function process(input: string): void {
+  const direct = (): void => { sink("direct"); };
+  if (input.length > 0) {
+    const conditional = (): void => { sink("if"); };
+    conditional();
+  } else {
+    const alternative = (): void => { sink("else"); };
+    alternative();
+  }
+  for (const item of [1, 2]) {
+    const perItem = (): void => { sink(item.toString()); };
+    perItem();
+  }
+  for (const key in {}) {
+    const perKey = (): void => { sink(key); };
+    perKey();
+  }
+  for (let i = 0; i < 3; i++) {
+    const perStep = (): void => { sink(i.toString()); };
+    perStep();
+  }
+  while (input.length < 2) {
+    const repeated = (): void => { sink("while"); };
+    repeated();
+    break;
+  }
+  do {
+    const once = (): void => { sink("do"); };
+    once();
+    break;
+  } while (false);
+  switch (input) {
+    case "a": {
+      const perCase = (): void => { sink("case"); };
+      perCase();
+      break;
+    }
+    default: {
+      const fallback = (): void => { sink("default"); };
+      fallback();
+    }
+  }
+  try {
+    const attempt = (): void => { sink("try"); };
+    attempt();
+  } catch {
+    const recover = (): void => { sink("catch"); };
+    recover();
+  } finally {
+    const cleanup = (): void => { sink("finally"); };
+    cleanup();
+  }
+  direct();
+}
+function sink(value: string): void {}
+`);
+    await writeFile(join(temp, "tsconfig.json"), JSON.stringify({
+      compilerOptions: { strict: true, target: "ES2022", noEmit: true }, include: ["src/**/*.ts"],
+    }));
+    const result = discoverTypeScript(temp);
+    assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
+    const graph = result.graph;
+    const segments = graph.symbols.map(s => s.symbols.join("/"));
+    // Same lexical identity whether the callable sits directly in the body or
+    // inside a control-flow block, for every supported statement kind.
+    for (const expected of ["process", "process/direct", "process/conditional", "process/alternative",
+      "process/perItem", "process/perKey", "process/perStep", "process/repeated", "process/once",
+      "process/perCase", "process/fallback", "process/attempt", "process/recover", "process/cleanup"]) {
+      assert.ok(segments.includes(expected), `missing ${expected} in ${JSON.stringify(segments)}`);
+    }
+    assert.equal(graph.symbols.filter(s => s.symbols.join("/") === "process/direct").length, 1);
+    // A call inside a control-flow-declared callable belongs to that callable
+    // exactly as it would for its body-level sibling.
+    const calls = graph.edges.filter(e => e.kind === "calls");
+    assert.ok(calls.some(e => e.from.endsWith("#process/direct") && e.to.endsWith("#sink")),
+      JSON.stringify(calls));
+    assert.ok(calls.some(e => e.from.endsWith("#process/conditional") && e.to.endsWith("#sink")),
+      JSON.stringify(calls));
+    assert.ok(calls.some(e => e.from.endsWith("#process/recover") && e.to.endsWith("#sink")),
+      JSON.stringify(calls));
+    assert.ok(!calls.some(e => e.from.endsWith("#process") && e.to.endsWith("#sink")),
+      "the enclosing function must not own the nested callables' calls");
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});

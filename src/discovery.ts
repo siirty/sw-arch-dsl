@@ -315,8 +315,16 @@ export function discoverTypeScript(projectRoot: string, tsconfig = "tsconfig.jso
       // discovered function-like body is itself a container for nested callables,
       // reached through its body block. Variable statements and declaration lists
       // are transparent carriers for the callable initializer they hold.
+      // Control-flow statements are transparent carriers too: a callable declared
+      // inside a branch, loop, switch clause, or catch/finally block has the same
+      // lexical identity it would have directly in the enclosing body.
       if (ts.isSourceFile(node) || ts.isClassDeclaration(node) || ts.isInterfaceDeclaration(node) ||
           ts.isVariableStatement(node) || ts.isVariableDeclarationList(node) || ts.isBlock(node) ||
+          ts.isIfStatement(node) || ts.isForStatement(node) || ts.isForOfStatement(node) ||
+          ts.isForInStatement(node) || ts.isWhileStatement(node) || ts.isDoStatement(node) ||
+          ts.isSwitchStatement(node) || ts.isCaseBlock(node) || ts.isCaseClause(node) ||
+          ts.isDefaultClause(node) ||
+          ts.isTryStatement(node) || ts.isCatchClause(node) ||
           ((ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node) ||
             ts.isArrowFunction(node) || ts.isFunctionExpression(node)) && nodes.has(node))) {
         ts.forEachChild(node, child => discover(child, file, owner, children));
