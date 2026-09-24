@@ -151,3 +151,29 @@ function unmappedVersion(original) {
     .replaceAll('  source path "src/greet.ts"\n', "")
     .replaceAll('    source symbol "greet"\n', "");
 }
+
+test("--require-coverage verified passes a fully-verified model", async () => {
+  const project = await mkdtemp(join(tmpdir(), "swarch-coverage-verified-"));
+  try {
+    await cp(fixture, project, { recursive: true });
+    // The committed fixture is fully mapped and fully verified: the strict tier
+    // must accept it, not only fail weaker models.
+    const strictResult = run(project, "--unmodeled", "error", "--cross-boundary", "error",
+      "--require-coverage", "verified");
+    assert.equal(strictResult.status, 0, strictResult.stdout + strictResult.stderr);
+    const output = JSON.parse(strictResult.stdout);
+    assert.equal(output.assurance.level, "fully-verified");
+    assert.ok(!output.diagnostics.some(d => d.code === "policy.coverage_gate"),
+      JSON.stringify(output.diagnostics));
+    // The same run in text mode states the evidence level without the partial warning.
+    const textResult = spawnSync(process.execPath,
+      [cli, "check", "--project", project, "--model", "architecture", "--format", "text",
+        "--unmodeled", "error", "--cross-boundary", "error",
+        "--require-coverage", "verified"], { encoding: "utf8" });
+    assert.equal(textResult.status, 0, textResult.stdout + textResult.stderr);
+    assert.ok(textResult.stdout.includes("assurance fully verified"), textResult.stdout);
+    assert.ok(!textResult.stdout.includes("evidence is partial"), textResult.stdout);
+  } finally {
+    await rm(project, { recursive: true, force: true });
+  }
+});

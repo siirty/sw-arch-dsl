@@ -198,6 +198,53 @@ test("source drill-down resolves class-property callables at historical revision
   assert.equal(range.start.line, 2);
 });
 
+test("signature extraction covers callable variables and class properties", async () => {
+  const temp = await mkdtemp(join(tmpdir(), "swarch-callables-signatures-"));
+  try {
+    await mkdir(join(temp, "src"), { recursive: true });
+    await writeFile(join(temp, "src", "app.ts"), `export class Notifier {
+  onEvent = (payload: string, retries?: number): boolean => payload.length > 0;
+}
+export const create = (name: string): Notifier => new Notifier();
+export const optional = function (value: number, ...rest: number[]): number { return value; };
+`);
+    await writeFile(join(temp, "tsconfig.json"), JSON.stringify({
+      compilerOptions: { strict: true, target: "ES2022", noEmit: true }, include: ["src/**/*.ts"],
+    }));
+    const result = discoverTypeScript(temp);
+    assert.equal(result.ok, true, JSON.stringify(result.diagnostics));
+    const graph = result.graph;
+    // The conformance signature path reads these extracted signatures: parameters
+    // (name, type, optional, rest) and return type, for both callable node kinds.
+    const property = graph.symbols.find(s => s.symbols.join("/") === "Notifier/onEvent");
+    assert.ok(property, JSON.stringify(graph.symbols.map(s => s.symbols.join("/"))));
+    assert.equal(property.kind, "function");
+    assert.deepEqual(property.signatures, [{
+      parameters: [
+        { name: "payload", type: "string", optional: false, rest: false },
+        { name: "retries", type: "number | undefined", optional: true, rest: false },
+      ],
+      returns: "boolean",
+      typeParameters: [],
+    }]);
+    const variable = graph.symbols.find(s => s.symbols.join("/") === "create");
+    assert.ok(variable);
+    assert.deepEqual(variable.signatures, [{
+      parameters: [{ name: "name", type: "string", optional: false, rest: false }],
+      returns: "Notifier",
+      typeParameters: [],
+    }]);
+    const fn = graph.symbols.find(s => s.symbols.join("/") === "optional");
+    assert.ok(fn);
+    assert.deepEqual(fn.signatures[0].parameters, [
+      { name: "value", type: "number", optional: false, rest: false },
+      { name: "rest", type: "number[]", optional: false, rest: true },
+    ]);
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});
+
 test("callables declared in control-flow blocks are discovered like their body-level siblings", async () => {
   const temp = await mkdtemp(join(tmpdir(), "swarch-callables-flow-"));
   try {
