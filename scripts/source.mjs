@@ -169,8 +169,13 @@ export async function createSourceResolver(root, model, { tsconfig = "tsconfig.j
     review = { base: baseSha, head: headSha, previous };
   }
   const discovered = discoverTypeScript(root, tsconfig);
+  // checkConformance returns the assurance level as a sibling of the summary;
+  // the review payload mirrors the CLI's shape with a merged `assurance.level`.
   const conformance = discovered.ok
-    ? checkConformance(model, discovered.graph)
+    ? (() => {
+      const result = checkConformance(model, discovered.graph);
+      return { ...result, assurance: { ...result.assurance, level: result.assuranceLevel } };
+    })()
     : { ok: false, checks: [], diagnostics: discovered.diagnostics, discoveryFailed: true,
       assurance: undefined };
   const checks = conformance.checks;
