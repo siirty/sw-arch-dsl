@@ -164,8 +164,11 @@ export async function projectImplementationChanges(
     const baseEntity = baseById.get(entity.id);
     const baseMapping = baseEntity?.source;
     if (!baseEntity || !baseMapping) {
-      result_push(result, { entityId: entity.id, kind: headResolved.length > 0 ? "added" : "unresolved",
-        ...(headResolved.length > 0 ? { path: entity.source.path } : {}) });
+      // Result shape: every terminal row carries the entity's mapping path at
+      // the revision where the entity exists (head here, base for removed).
+      result_push(result, { entityId: entity.id,
+        kind: headResolved.length > 0 ? "added" : "unresolved",
+        path: entity.source.path });
       continue;
     }
     const baseResolved = baseGraph ? resolve(baseMapping, baseGraph, baseEntity.kind) : [];
