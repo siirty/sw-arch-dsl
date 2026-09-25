@@ -15,6 +15,11 @@ This repository intentionally starts small. The first prototype is TypeScript-fi
 
 See [docs/vision.md](docs/vision.md) and [examples/invitation-flow.sg](examples/invitation-flow.sg).
 
+The [agent-led planning roadmap](docs/agent-planning-roadmap.md) describes the
+intended plan → visual review → implementation → adherence review workflow and
+its next milestones. The current viewer and checker implement parts of that
+workflow; they do not yet provide live planning updates or linked UI previews.
+
 ## Implemented foundation
 
 - [v0 DSL grammar and semantics](docs/dsl-v0.md)
