@@ -49,15 +49,21 @@ const r = spawnSync(
     command,
     ...args,
   ],
-  { timeout: 5000, maxBuffer: 65536 },
+  { timeout: 5000, maxBuffer: 65536, stdio: ["ignore", "pipe", "pipe"] },
 );
-if (r.error || r.signal || r.stderr?.toString().startsWith("bwrap:")) {
+if (r.error?.code === "ENOBUFS") {
+  process.stdout.write("[truncated output, narrow your query]\n");
+  process.stdout.write(
+    (r.stdout?.length ? r.stdout : r.stderr).subarray(0, 65536),
+  );
+} else if (r.error || r.signal || r.stderr?.toString().startsWith("bwrap:")) {
   console.error(
     "Reader failure",
     r.error?.code ?? r.signal ?? r.stderr.toString().slice(0, 512),
   );
-  process.exit(125);
+  process.exitCode = 125;
+} else {
+  process.stdout.write(r.stdout ?? "");
+  process.stderr.write(r.stderr ?? "");
+  process.exitCode = r.status ?? 2;
 }
-process.stdout.write(r.stdout ?? "");
-process.stderr.write(r.stderr ?? "");
-process.exitCode = r.status ?? 2;

@@ -131,3 +131,27 @@ test("published ForgeOS results match all scheduled pairs and aggregate metrics"
       summarize(rows.filter((r) => r.task.startsWith(category + "-"))),
     );
 });
+
+test(
+  "pathless ripgrep searches the checkout and broad reads preserve a prefix",
+  { skip: !process.env.SWARCH_TEST_READER },
+  async (t) => {
+    const { mkdtempSync, rmSync, writeFileSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join, resolve } = await import("node:path");
+    const { spawnSync } = await import("node:child_process");
+    const dir = mkdtempSync(join(tmpdir(), "reader-"));
+    t.after(() => rmSync(dir, { force: true, recursive: true }));
+    writeFileSync(join(dir, "fixture"), "wanted\n" + "row\n".repeat(30000));
+    const run = (q) =>
+      spawnSync(process.execPath, [resolve("benchmark/reader.mjs"), "rg", q], {
+        cwd: dir,
+        encoding: "utf8",
+      });
+    assert.match(run("wanted").stdout, /fixture:wanted/);
+    const broad = run("row");
+    assert.equal(broad.status, 0);
+    assert.match(broad.stdout, /truncated output[\s\S]*fixture:row/);
+    assert.ok(broad.stdout.length < 66000);
+  },
+);
