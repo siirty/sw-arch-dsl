@@ -12,3 +12,13 @@ proc-macro2 = { version = "1", features = ["span-locations"] }
 quote = "1"
 scip = "0.10"
 protobuf = "=3.7.2"
+
+# Parsing dominates a fresh checkout. Keep debug checks in development.
+[profile.dev.package.syn]
+opt-level = 2
+
+[profile.dev.package.proc-macro2]
+opt-level = 2
+
+[profile.dev.package.swarch-cargo]
+opt-level = 2

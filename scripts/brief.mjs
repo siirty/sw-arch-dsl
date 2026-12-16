@@ -235,6 +235,8 @@ export function brief(project, task, mode = route(task)) {
         lines.push(n.file + ":" + n.at[0] + " " + n.name);
   } else throw Error("Unknown brief mode");
   if (!lines.length) throw Error("No matching evidence");
+  if (mode === "behavior" && typeof report.dirty === "boolean")
+    lines.unshift(report.dirty ? "Git has local changes" : "Git working tree clean");
   const out = [...new Set(lines)].join("\n");
   return out.length > 2400
     ? out.slice(0, 2370) + "\n[more evidence omitted]"
