@@ -55,3 +55,33 @@ node benchmark/acceptance.mjs ../metered/explicit.json "$MAINTENANCE_MS"
 ```
 
 Supply the same measured duration in the indicated units. Omit the acceptance command's second argument when maintenance is unknown. The command also accepts a full session report. It checks the schedule and recomputes results from the anonymous rows. It exits unsuccessfully for any missed or unknown agent gate. Separate checks cover semantic indexing, service latency and ownership. See [measurements and limitations](results/optimization.md).
+
+## Automated upkeep across ForgeOS revisions
+
+Measure the incremental cost of refreshing the syntax index, checking declared scenario bindings and ownership, and computing change impact. Run the existing ForgeOS verification workload and the added analysis sequentially on each clean revision in the same disposable clone. The measured share is the sum of architecture milliseconds divided by the combined milliseconds. ForgeOS verification already includes its own architecture policy and requirement checks. This measures the additional cost of sw-arch-dsl. Manual authoring and review, semantic indexing, external CI setup and deployment are outside this sample.
+
+Use a trusted local ForgeOS repository with the full SHA-256 history, the pinned Rust toolchain, dependencies cached for offline operation, and prerequisites for `cargo xtask verify`. This executes code from each revision. Use a disposable machine. Build sw-arch-dsl first. From its root, run the following in Bash with FORGEOS set to the absolute path of that repository.
+
+```bash
+set -eu
+export CARGO_NET_OFFLINE=true
+dir=$(mktemp -d)
+project=$dir/subject
+git clone --quiet --no-local "$FORGEOS" "$project"
+base=$(git -C "$project" rev-parse efcae7d)
+head=$(git -C "$project" rev-parse b108191)
+git -C "$project" checkout -q --detach "$base"
+(cd "$project" && cargo xtask verify)
+node scripts/swarch.mjs context RUN-011 --project "$project" >/dev/null
+git -C "$project" rev-list --first-parent --reverse "$base..$head" > "$dir/order"
+failed=0
+while read -r rev; do
+  git -C "$project" checkout -q --detach "$rev"
+  node benchmark/upkeep.mjs --trusted-project "$project" </dev/null \
+    >> "$dir/trials.jsonl" 2> "$dir/$rev.log" || failed=1
+done < "$dir/order"
+node benchmark/upkeep.mjs --report "$dir/trials.jsonl" "$base" "$head" "$project"
+test "$failed" -eq 0
+```
+
+Preserve failures and keep logs private. The report checks both endpoints and every intermediate revision against Git. A failed verification, failed analysis or insufficient coverage leaves the share unknown. A share at or above 5% fails this workload check. Report developer maintenance separately using a work log from the same development sample.

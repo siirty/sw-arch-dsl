@@ -56,3 +56,5 @@ node benchmark/acceptance.mjs benchmark/results/tool-final.json
 ```
 
 A null result means evidence is missing. Exit status 1 keeps the goal open. CI checks the integrity of historical measurements, the service fixture and the live Rust invalidation fixture. Rerun the agent workload separately when model, host, tool or prompt changes. Compare fresh arms within that run.
+
+[Automated verification overhead](../benchmark/results/optimization.md#follow-up-on-automated-maintenance) is tracked separately. The five-merge result measures only extra analysis during verification. Keep the overall upkeep criterion open until a matching development work log is available.
