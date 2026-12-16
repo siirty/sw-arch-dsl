@@ -1,0 +1,42 @@
+module Execution @execution {
+  module Runtime @runtime {
+    source path "crates/forgeos-runtime"
+    doc "Start and supervise applications with the developer service disabled."
+    contract invariant @offline-start "Runtime starts without developer services." {
+      verify test "ForgeOS" "AT-003"
+    }
+  }
+  module Sandbox @sandbox { source path "crates/forgeos-sandbox" }
+  module Trust @trust { source path "crates/forgeos-trust" }
+}
+module Development @development {
+  module Developer @developer { source path "crates/forgeos-developer" }
+  module Validator @validator { source path "crates/forgeos-validator" }
+}
+module Presentation @presentation {
+  module Shell @shell { source path "crates/forgeos-shell" }
+}
+module Applications @applications {
+  module Converter @converter { source path "apps/unit-converter" }
+  module Tracker @tracker { source path "apps/expense-tracker" }
+}
+forbid @runtime -> @developer : depends_on @runtime-independence
+forbid @converter -> @developer : depends_on @converter-independence
+forbid @tracker -> @developer : depends_on @tracker-independence
+
+flow AgentFreeLaunch @agent-free {
+  actor Owner @owner
+  step @start Owner
+  interact @open Owner -> @shell : "Open an installed app with developer and AI services unavailable"
+  interact @launch @shell -> @runtime : "Request launch over the runtime socket"
+  choice @application {
+    branch converter @convert when "Unit converter selected" {
+      interact @run @runtime -> @converter : "Run the converter process"
+      outcome converted @converted
+    }
+    branch tracker @track otherwise {
+      interact @serve @runtime -> @tracker : "Start or reuse the tracker HTTP service"
+      outcome available @available
+    }
+  }
+}
