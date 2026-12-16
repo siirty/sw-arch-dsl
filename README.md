@@ -233,3 +233,7 @@ typed, manually authored IR. After building, the package entry is
 ## ForgeOS pilot
 
 [Trace AT-003 from approved requirements to Cargo packages](docs/forgeos-acceptance.md) and review declared dependencies and launch paths. After building, run `node scripts/swarch.mjs forgeos context @runtime --project ../forge-os` with a current Rust toolchain. This external profile leaves the ForgeOS checkout unchanged.
+
+## Architecture platform
+
+Track progress in the [acceptance ledger](docs/platform.md). The [paired benchmark](benchmark/README.md) compares repository exploration with architecture-assisted tasks. [Rust discovery](docs/rust-discovery.md) supports cached syntax facts and opt-in rust-analyzer links.
