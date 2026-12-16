@@ -11,7 +11,7 @@ ForgeOS baseline is efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c
 | 4 Verification | All approved requirements, separate proposals, revisioned test results and missing, stale, failed and indeterminate states | 101 clauses read, 16 mapped and seven with passing linked tests. |
 | 5 Review | Git and working changes, direct and indirect witnesses, relevant tests and risks, CI and reviewer output | CLI review and impact tested. Benchmark checkpoint pending. |
 | 6 Viewer | Semantic navigation, search, source focus, structure, sequence, state, data, review and verification with stable selection and revision comparison | [Explorer](explorer.md) exercised at 375 and 1400 pixels. |
-| 7 Knowledge | Searchable provenance, reusable lessons and decisions, staleness and explicit review with no automatic promotion of agent conclusions | Pending |
+| 7 Knowledge | Searchable provenance, reusable lessons and decisions, staleness and explicit review with no automatic promotion of agent conclusions | [Lesson review](knowledge.md) tested including stale records and tampered decisions. |
 | 8 ForgeOS | Rust workspace panel, task preparation, requirements, review and learning with independent offline operation and no production deployment | Pending |
 
 Measure at baseline, after context, after review and at integration. Report investigation time, provider tokens, commands, architectural errors, correctness, maintenance share and incremental latency. Targets are reductions of 35%, 30%, 40% and 30% respectively for the first four, no correctness regression, under 5% maintenance share and under five seconds incremental analysis. Missing measurements remain unknown.

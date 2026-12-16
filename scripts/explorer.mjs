@@ -53,9 +53,16 @@ export function runExplorer(args) {
   const { values: v } = parseArgs({
     args,
     options: Object.fromEntries(
-      ["project", "output", "index", "records", "base", "head", "format"].map(
-        (k) => [k, { type: "string" }],
-      ),
+      [
+        "project",
+        "output",
+        "index",
+        "records",
+        "base",
+        "head",
+        "store",
+        "format",
+      ].map((k) => [k, { type: "string" }]),
     ),
   });
   if (
@@ -68,6 +75,7 @@ export function runExplorer(args) {
     );
   const project = loadProject(v);
   const data = assess(project, v.records ? readRecords(v.records) : []);
+  data.lessons = project.lessons.filter((r) => r.status === "accepted");
   if (v.format === "json") {
     writeFileSync(v.output, JSON.stringify(data), { flag: "wx", mode: 0o600 });
     return;

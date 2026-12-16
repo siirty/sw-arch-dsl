@@ -185,6 +185,25 @@ function inspect() {
     const rows = d.catalog.filter((r) => r.components.includes(c?.id));
     html += list(rows, (r) => button("req", r.id, r.id + " · " + r.testStatus));
   }
+  for (const lesson of d.lessons ?? []) {
+    if (
+      requirement &&
+      !lesson.requirements.some((r) => r.id === requirement.id)
+    )
+      continue;
+    if (pkg && !lesson.symbols.some((s) => owns(pkg, s))) continue;
+    html += group(
+      "lesson" + lesson.id,
+      "Reviewed · " + lesson.title,
+      "<p>" +
+        esc(lesson.lesson) +
+        "</p><p>" +
+        esc(lesson.limits) +
+        "</p><code>" +
+        esc(lesson.revision) +
+        "</code>",
+    );
+  }
   if (!pkg && !requirement && !selected) {
     html +=
       "<h3>Dependency policies</h3>" +

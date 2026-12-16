@@ -4,11 +4,12 @@ import { resolve, dirname } from "node:path";
 import { readFileSync } from "node:fs";
 import { loadReport, approved } from "./forgeos.mjs";
 import { discoverRust } from "./rust-index.mjs";
+import { knowledge } from "./knowledge.mjs";
 let tokenizer;
 export const countTokens = (text) =>
   (tokenizer ??= getEncoding("o200k_base")).encode(text, [], []).length;
 const mappings = {
-  "VAL-003":["validator","runtime"],
+  "VAL-003": ["validator", "runtime"],
   "RUN-001": ["runtime"],
   "RUN-006": ["runtime"],
   "RUN-011": ["runtime", "shell"],
@@ -21,7 +22,11 @@ const mappings = {
 };
 export function loadProject(opts) {
   const root = resolve(opts.project ?? ".");
-  const { report, inventory } = loadReport(root, opts.base?"review":"context", opts);
+  const { report, inventory } = loadReport(
+    root,
+    opts.base ? "review" : "context",
+    opts,
+  );
   const fresh = discoverRust(root, { standalone: ["apps/expense-tracker"] });
   const graph = opts.index
     ? JSON.parse(readFileSync(opts.index, "utf8"))
@@ -39,10 +44,14 @@ export function loadProject(opts) {
       report.requirements.find((x) => x.id === row.id)?.components ??
       [],
   }));
-  return { root, graph, report, requirements };
+  const project = { root, graph, report, requirements };
+  return {
+    ...project,
+    lessons: knowledge({ ...project, graph: fresh }, opts.store),
+  };
 }
 export function query(
-  { graph, report, requirements },
+  { graph, report, requirements, lessons = [] },
   mode,
   target,
   depth = 1,
@@ -116,6 +125,23 @@ export function query(
     else if (files.length) items.push(...files.slice(0, 2).map(describe));
     if (req) items.push({ kind: "requirement", ...req });
     for (const c of components) items.push({ kind: "component", ...c });
+    const selectedIds = new Set(selected.map((n) => n.id));
+    for (const lesson of lessons)
+      if (
+        lesson.status === "accepted" &&
+        ((!req && lesson.symbols.some((s) => selectedIds.has(s.id))) ||
+          lesson.requirements.some((r) => r.id === req?.id))
+      )
+        items.push({
+          kind: "lesson",
+          id: lesson.id,
+          title: lesson.title,
+          lesson: lesson.lesson,
+          revision: lesson.revision,
+          applicable: lesson.applicable,
+          constraints: lesson.constraints,
+          limits: lesson.limits,
+        });
     if (!req)
       for (const r of requirements.filter((r) =>
         components.some((c) => r.components.includes(c.id)),
@@ -233,10 +259,9 @@ export function runContext(args) {
     args,
     allowPositionals: true,
     options: Object.fromEntries(
-      ["project", "index", "depth", "budget", "format", "include"].map((k) => [
-        k,
-        { type: "string" },
-      ]),
+      ["project", "index", "depth", "budget", "format", "store", "include"].map(
+        (k) => [k, { type: "string" }],
+      ),
     ),
   });
   const depth = Number(v.depth ?? 1);
@@ -253,6 +278,7 @@ export function runContext(args) {
   if (v.include) {
     const kinds = v.include.split(",").map((k) => k.trim().replace(/s$/, ""));
     const supported = [
+      "lesson",
       "component",
       "requirement",
       "test",
