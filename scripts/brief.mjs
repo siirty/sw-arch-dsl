@@ -173,7 +173,7 @@ export function brief(project, task, mode = route(task)) {
         6,
       );
       for (const s of best) {
-        lines.push([s.symbol, s.label, s.data].join(" "));
+        lines.push([s.symbol, "declared", s.label, s.data].join(" "));
         if (evidence.has(s.symbol) || !s.file) continue;
         evidence.add(s.symbol);
         const n = graph.nodes.find((n) => n.id === s.symbol);
@@ -192,7 +192,7 @@ export function brief(project, task, mode = route(task)) {
           lines.push(
             snippets
               .slice(0, 3)
-              .map((x) => x.line + " " + x.text)
+              .map((x) => "source " + x.line + " " + x.text)
               .join(" | "),
           );
       }
