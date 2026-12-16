@@ -8,6 +8,7 @@ let tokenizer;
 export const countTokens = (text) =>
   (tokenizer ??= getEncoding("o200k_base")).encode(text, [], []).length;
 const mappings = {
+  "VAL-003":["validator","runtime"],
   "RUN-001": ["runtime"],
   "RUN-006": ["runtime"],
   "RUN-011": ["runtime", "shell"],
@@ -20,7 +21,7 @@ const mappings = {
 };
 export function loadProject(opts) {
   const root = resolve(opts.project ?? ".");
-  const { report, inventory } = loadReport(root, "context", opts);
+  const { report, inventory } = loadReport(root, opts.base?"review":"context", opts);
   const fresh = discoverRust(root, { standalone: ["apps/expense-tracker"] });
   const graph = opts.index
     ? JSON.parse(readFileSync(opts.index, "utf8"))
