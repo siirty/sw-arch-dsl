@@ -7,9 +7,9 @@ ForgeOS baseline is efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c
 | 0 Benchmark | 20 paired tasks across five categories, three repeats, isolated snapshots, hidden checks, retained failures, uncertainty, costs and independent agent runs | Harness tested, agent trials outstanding |
 | 1 Discovery | Cargo inventory, source spans, modules, types, traits, implementations, resolved calls with unknowns, conditional compilation, incremental reuse and moves | Tested on 144 files, 130 with semantic matches. See [Rust discovery](rust-discovery.md). |
 | 2 Context | Symbol, path and requirement queries, callers, dependencies, constraints, tests, bounded deterministic JSON and text with explicit omissions | [Queries](context.md) tested against ForgeOS. Productivity comparison pending. |
-| 3 Behavior | Branches, state, async interactions and source mappings for replay, install, recovery and permissions, distinct from observations | Pending |
-| 4 Verification | All approved requirements, separate proposals, revisioned test results and missing, stale, failed and indeterminate states | Pending |
-| 5 Review | Git and working changes, direct and indirect witnesses, relevant tests and risks, CI and reviewer output | Pending |
+| 3 Behavior | Branches, state, async interactions and source mappings for replay, install, recovery and permissions, distinct from observations | Four mapped flows on efcae7d. See [verification](verification.md). |
+| 4 Verification | All approved requirements, separate proposals, revisioned test results and missing, stale, failed and indeterminate states | 101 clauses read, 16 mapped and seven with passing linked tests. |
+| 5 Review | Git and working changes, direct and indirect witnesses, relevant tests and risks, CI and reviewer output | CLI review and impact tested. Benchmark checkpoint pending. |
 | 6 Viewer | Semantic navigation, search, source focus, structure, sequence, state, data, review and verification with stable selection and revision comparison | Pending |
 | 7 Knowledge | Searchable provenance, reusable lessons and decisions, staleness and explicit review with no automatic promotion of agent conclusions | Pending |
 | 8 ForgeOS | Rust workspace panel, task preparation, requirements, review and learning with independent offline operation and no production deployment | Pending |
