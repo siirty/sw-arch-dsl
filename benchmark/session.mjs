@@ -124,12 +124,12 @@ async function main() {
     const instructions =
       "Use this same command with extra arguments to read the project via rg, cat, ls, head, tail or git diff. The working directory is the repo root. Max 15 queries. Submit by adding answer followed by a single quoted JSON object with exactly the requested fields. For coding tasks use source instead of answer and pass the entire Rust file on stdin using a quoted heredoc. Finish with just Recorded.";
     output(
-      task.prompt +
+      (arm === "assisted"
+        ? "Recommended first read: append arch with no arguments. This runs swarch on your task and checkout for focused evidence, including relevant source or manifest changes. Optional alternatives: arch TEXT, dependencies TARGET, constraints TARGET, context TARGET, tests TARGET, impact. "
+        : "") +
+        task.prompt +
         " " +
-        instructions +
-        (arm === "assisted"
-          ? " For architecture, requirements, diagnosis or review, try arch first for a task-specific swarch brief. Other optional tools are arch TEXT, context TARGET, constraints TARGET, tests TARGET, dependencies TARGET or impact. Verify evidence when needed."
-          : ""),
+        instructions,
     );
   } else {
     const row = json(state);

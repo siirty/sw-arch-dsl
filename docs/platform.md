@@ -1,5 +1,7 @@
 # Architecture platform acceptance ledger
 
+See [optimization results](../benchmark/results/optimization.md) for updated measurements, coverage and limitations. The tables below preserve the original assessment.
+
 ForgeOS baseline is efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1. Supersede measurements only with a new run at an explicit revision.
 
 | Phase | Acceptance evidence required | State |

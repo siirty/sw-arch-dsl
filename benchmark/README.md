@@ -43,3 +43,15 @@ On a Linux host with Bubblewrap and ripgrep, run `SWARCH_TEST_READER=1 node --te
 ## Live tool sessions
 
 In the optimized relay an assisted agent can explicitly invoke arch, which calls the production swarch brief CLI with its task. The agent may supply a different topic or call context, constraints, tests, dependencies or impact. Each invocation counts as one query and includes CLI startup time. The controller records exit, success, elapsed milliseconds and returned bytes. Status 1 from impact is a policy finding with usable evidence. A failed invocation remains in the trial. A custom search is counted under successful use but excluded from the conservative task-default adoption metric unless it is a review-specific tool. Baseline agents keep the original repository queries. The automatic provider controller supplies a brief instead of the legacy fixed impact summary. That is a different experiment from voluntary use.
+
+## Metered voluntary calls
+
+Prebuild the parser with `cargo build --locked --manifest-path cargo-adapter/Cargo.toml`. Use the same approved stateless provider and the supplied driver in both arms. Set SWARCH_EXPLICIT_TOOLS=1 to disable automatic context. The assisted driver recommends a first read and accepts the same architecture commands as session mode. Each completed provider turn contributes its reported usage.total_tokens. Missing usage keeps that trial's total unknown. A failed driver may lose its partial call log, so always inspect failures. Smoke with a deterministic provider first to check installation. Such a run cannot establish model performance.
+
+```sh
+SWARCH_EXPLICIT_TOOLS=1 SWARCH_PROVIDER=/absolute/path/to/approved-local-provider \
+  node benchmark/run.mjs ../forge-os benchmark/driver.mjs ../metered full "$MAINTENANCE_SECONDS"
+node benchmark/acceptance.mjs ../metered/explicit.json "$MAINTENANCE_MS"
+```
+
+Supply the same measured duration in the indicated units. Omit the acceptance command's second argument when maintenance is unknown. The command also accepts a full session report. It checks the schedule and recomputes results from the anonymous rows. It exits unsuccessfully for any missed or unknown agent gate. Separate checks cover semantic indexing, service latency and ownership. See [measurements and limitations](results/optimization.md).

@@ -20,7 +20,13 @@ export function invoke(root, cmd, args, prompt) {
     cmd === "impact"
       ? ["--format", "markdown"]
       : cmd === "arch"
-        ? ["--", target]
+        ? [
+            ...(args.length && /\brequirements?\b/i.test(prompt)
+              ? ["--mode", "requirements"]
+              : []),
+            "--",
+            target,
+          ]
         : ["--budget", "500", "--", target];
   const r = valid
     ? spawnSync(process.execPath, [cli, command, "--project", root, ...argv], {

@@ -46,3 +46,13 @@ node benchmark/semantic.mjs
 The first command validates all approved IDs, reviewed ownership and 100 requests through a separate process against in-process results. It fails if the 95th percentile reaches 100 ms. Ten requests repeat after warming. The second runs rust-analyzer on a disposable crate and checks an edited file against a forced rebuild, then changes a call target. It needs rust-analyzer and rust-src. CI runs this exercise and a separate service fixture.
 
 For actual agent trials follow [the session protocol](../benchmark/README.md). A successful default task brief or a successful review-specific impact, constraint or dependency call counts toward adoption on eligible trials. Inspect anonymous aggregates alongside the private transcript for relevance. Failed calls and custom searches are separate. Auto-injected briefs in provider mode do not count as explicit use. The tool event includes the exit status, output bytes and elapsed time. The historical benchmark used an older optional summary. Its timings cannot substitute for a fresh control arm.
+
+## Results and release checks
+
+See [the three live experiments](../benchmark/results/optimization.md) for all attempts, gate outcomes and the service and indexing measurements. Run the independent acceptance check with the full report.
+
+```sh
+node benchmark/acceptance.mjs benchmark/results/tool-final.json
+```
+
+A null result means evidence is missing. Exit status 1 keeps the goal open. CI checks the integrity of historical measurements, the service fixture and the live Rust invalidation fixture. Rerun the agent workload separately when model, host, tool or prompt changes. Compare fresh arms within that run.

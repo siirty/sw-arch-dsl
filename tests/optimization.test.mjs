@@ -186,3 +186,29 @@ test("MCP only dispatches explicitly supported tools and separates errors", asyn
     -32602,
   );
 });
+test("package name and manifest selectors preserve policy and prioritize Cargo edges", async () => {
+  const { query } = await import("../scripts/context.mjs");
+  const p = fake();
+  const manifest = "crates/forgeos-runtime/Cargo.toml";
+  p.report.packages = [
+    {
+      manifest,
+      name: "forgeos-runtime",
+      dependencies: [{ kind: "normal", to: "b/Cargo.toml" }],
+    },
+    { manifest: "b/Cargo.toml", name: "b", dependencies: [] },
+  ];
+  p.report.components = [{ id: "runtime", manifest }];
+  p.report.checks = [
+    { from: "runtime", to: "developer", id: "policy", status: "clear" },
+  ];
+  p.graph = { nodes: [], edges: [], diagnostics: [] };
+  for (const target of ["forgeos-runtime", manifest]) {
+    const r = query(p, "dependencies", target);
+    assert.equal(r.required.constraints[0].id, "policy");
+    assert.equal(r.items[0].name, "b");
+    assert.ok(
+      query(p, "context", target).items.some((i) => i.kind === "package"),
+    );
+  }
+});

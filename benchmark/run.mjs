@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { schedule, grade, summarize, revision } from "./core.mjs";
 
+import { usage } from "./usage.mjs";
 const hash = (data) => createHash("sha256").update(data).digest("hex");
 const run = (bin, args, cwd, opts = {}) =>
   execFileSync(bin, args, {
@@ -207,6 +208,7 @@ export function trial(
     correct: false,
     tokens: null,
     commands: null,
+    tools: [],
     revision,
   };
   const started = performance.now();
@@ -214,10 +216,16 @@ export function trial(
     fixture(root, project, task);
     const start = performance.now();
     row.setupMs = start - started;
-    const extra = arm === "assisted" ? context(root, task.prompt) : null;
-    row.autoContext = arm === "assisted";
+    const explicitTools =
+      process.env.SWARCH_EXPLICIT_TOOLS === "1" && arm === "assisted";
+    row.autoContext = arm === "assisted" && !explicitTools;
+    const extra = row.autoContext ? context(root, task.prompt) : null;
     row.analysisMs = performance.now() - start;
-    const input = JSON.stringify({ prompt: task.prompt, architecture: extra });
+    const input = JSON.stringify({
+      prompt: task.prompt,
+      architecture: extra,
+      ...(explicitTools ? { explicitTools } : {}),
+    });
     row.inputBytes = Buffer.byteLength(input);
     // A trusted controller handles model authentication. All model-directed
     // commands run via the isolated reader, never in the controller itself.
@@ -241,7 +249,14 @@ export function trial(
       row.status = "driver-error";
       return row;
     }
-    const { answer, tokens, commands } = JSON.parse(result.stdout);
+    const { answer, tokens, commands, tools = [] } = JSON.parse(result.stdout);
+    if (
+      !Array.isArray(tools) ||
+      tools.length > commands ||
+      (!explicitTools && tools.length)
+    )
+      throw Error("Invalid tool log");
+    row.tools = tools;
     row.responseBytes = Buffer.byteLength(JSON.stringify(answer));
     for (const [k, v] of Object.entries({ tokens, commands })) {
       if (v != null && (!Number.isSafeInteger(v) || v < 0))
@@ -272,6 +287,7 @@ if (
   if (
     !out ||
     !["full", "smoke"].includes(mode) ||
+    !maintenance?.trim() ||
     !Number.isFinite(Number(maintenance)) ||
     Number(maintenance) < 0
   )
@@ -283,6 +299,7 @@ if (
   const config = {
     revision,
     mode,
+    explicitTools: process.env.SWARCH_EXPLICIT_TOOLS === "1",
     maintenanceSeconds: Number(maintenance),
     driverHash: hash(readFileSync(driver)),
     providerHash: process.env.SWARCH_PROVIDER
@@ -323,5 +340,18 @@ if (
     ]),
   );
   writeFileSync(join(out, "report.json"), JSON.stringify(report, null, 2));
+  if (config.explicitTools) {
+    const summary = {
+      ...summarize(rows),
+      missing: [],
+      complete: mode === "full",
+      use: usage(rows),
+      categories: report.byCategory,
+    };
+    writeFileSync(
+      join(out, "explicit.json"),
+      JSON.stringify({ summary, rows }, null, 2),
+    );
+  }
   if (report.failed || report.unpaired) process.exitCode = 1;
 }

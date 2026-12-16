@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { parseModel, projectFlow } from "../dist/src/index.js";
+import { parseModel } from "../dist/src/parser.js";
+import {projectFlow} from "../dist/src/flow-projection.js";
 
 const links = {
   "RUN-001": ["runtime"], "UI-002": ["shell"], "VAL-004": ["validator"],

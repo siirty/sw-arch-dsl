@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 import { readdir, readFile, stat } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
-import { checkConformance, discoverTypeScript, listContractObligations, parseModel } from "../dist/src/index.js";
 
 const usage = "Usage: swarch check [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--unmodeled off|warning|error] [--cross-boundary off|warning|error] [--require-obligations none|test|all] [--require-coverage none|discovery|verified] [--format text|json] | swarch obligations [--project DIR] [--model FILE_OR_DIR] [--format text|json] | swarch diff --base REV --head REV [--project DIR] [--model FILE_OR_DIR] | swarch view [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--base REV --head REV]";
 const args = process.argv.slice(2);
@@ -43,6 +42,7 @@ if (["context","dependencies","callers","constraints","tests"].includes(args[0])
   console.error(usage);
   process.exitCode = 2;
 } else {
+  const {checkConformance,discoverTypeScript,listContractObligations,parseModel} = await import("../dist/src/index.js");
   const obligationMode = args[0] === "obligations";
   const flags = { project: ".", model: "architecture", tsconfig: "tsconfig.json", unmodeled: "warning", "cross-boundary": "warning", "require-obligations": "none", "require-coverage": "none", format: "text" };
   let invalid;
