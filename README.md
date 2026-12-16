@@ -18,6 +18,7 @@ Use Node 22+, Git and a current Rust toolchain. With a sibling ForgeOS checkout,
 ```sh
 npm ci
 npm run build
+node scripts/swarch.mjs brief --project ../forge-os "What requirements cover runtime startup?"
 node scripts/swarch.mjs context RUN-011 --project ../forge-os --budget 1000 --format text
 node scripts/swarch.mjs explore --project ../forge-os --output ../architecture.html
 ```
@@ -26,6 +27,7 @@ Open the HTML locally. Add [semantic discovery](docs/rust-discovery.md) for prec
 
 - [Query the architecture](docs/context.md), [compare revisions](docs/explorer.md) and [review lessons](docs/knowledge.md).
 - [Load a JSON snapshot in the ForgeOS shell](https://github.com/siirty/forge-os/blob/main/specifications/architecture-panel.md).
+- [Use the local MCP server](docs/optimization.md) and [inspect real tool calls and paired results](benchmark/results/optimization.md).
 - [Check phase acceptance](docs/platform.md) and [read the agent benchmark](benchmark/results/forgeos.md).
 
 See [docs/vision.md](docs/vision.md) and [examples/invitation-flow.sg](examples/invitation-flow.sg).
