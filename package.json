@@ -8,7 +8,7 @@
   "bin": {
     "swarch": "./scripts/swarch.mjs"
   },
-  "files": ["dist", "scripts", "viewer"],
+  "files": ["dist", "scripts", "viewer", "examples/forgeos", "cargo-adapter/Cargo.toml", "cargo-adapter/Cargo.lock", "cargo-adapter/src"],
   "engines": {
     "node": ">=22"
   },

@@ -23,6 +23,9 @@ test("local path traversal respects kind, cycles and conditional declarations", 
 test("behavioral records require the exact clean revision", () => {
   const revision = "a".repeat(40);
   const record = { revision, scenario: "AT-003", result: "passed", artifact: "run.log" };
+  const sha256 = "b".repeat(64);
+  assert.equal(evidenceStatus({ ...record, revision: sha256 }, sha256, false).status, "passed");
+  assert.throws(() => evidenceStatus(null, revision, false));
   assert.equal(evidenceStatus(undefined, revision, false).status, "missing");
   assert.equal(evidenceStatus(record, revision, false).status, "passed");
   assert.equal(evidenceStatus(record, revision, true).status, "stale");

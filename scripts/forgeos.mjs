@@ -54,9 +54,9 @@ export function reachable(packages, start) {
 }
 
 export function evidenceStatus(record, revision, dirty) {
-  if (!record) return { status: "missing" };
-  requireInput(record.scenario === scenario && ["passed", "failed"].includes(record.result)
-    && typeof record.revision === "string" && /^[a-f0-9]{40}$/.test(record.revision)
+  if (record === undefined) return { status: "missing" };
+  requireInput(record?.scenario === scenario && ["passed", "failed"].includes(record.result)
+    && typeof record.revision === "string" && /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(record.revision)
     && typeof record.artifact === "string" && record.artifact.trim(), "Invalid AT-003 evidence");
   const { result, artifact } = record;
   return { revision: record.revision, artifact, result,
@@ -65,6 +65,7 @@ export function evidenceStatus(record, revision, dirty) {
 
 function changes(root, mode, opts) {
   const git = (...args) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8" }).trimEnd();
+  requireInput(!git("rev-parse", "--show-prefix"), "--project must be the Git root");
   const sha = ref => git("rev-parse", "--verify", "--end-of-options", ref + "^{commit}");
   const revision = sha("HEAD");
   const diff = (...refs) => git("diff", "--name-only", "--no-renames", "-z", ...refs, "--");
@@ -88,15 +89,21 @@ export function analyze(model, inventory, change, record) {
     requireInput(pkg, "Missing package " + manifest);
     mapped.set(e.id, manifest);
     const boundary = model.relationships.find(r => r.kind === "contains" && r.to === e.id)?.from;
-    return { id: e.id, boundary, manifest, sources: pkg.targets.map(t => t.path) };
+    return { id: e.id, boundary, manifest, responsibility: e.documentation, sources: pkg.targets.map(t => t.path) };
   });
-  const checks = model.forbiddenRelationships.map(({ id, from, to }) => {
+  requireInput(model.forbiddenRelationships.some(r => r.from === "runtime" && r.to === "developer"),
+    "Missing runtime independence policy");
+  const checks = model.forbiddenRelationships.map(({ id, from, to, kind }) => {
+    requireInput(kind === "depends_on" && mapped.has(from) && mapped.has(to), "Unsupported policy " + id);
     const path = reachable(packages, mapped.get(from)).get(mapped.get(to));
     return { id, from, to, status: path ? "violation" : "clear", path: path ?? [] };
   });
   const rows = requirements(inventory.catalog);
+  for (const row of rows) {
+    requireInput(row.components.every(id => mapped.has(id)), "Unmapped component for " + row.id);
+  }
   const touched = new Set(inventory.packages.filter(p =>
-    change.files.some(f => f.startsWith(p.manifest.slice(0, -"Cargo.toml".length)))).map(p => p.manifest));
+    change.files.some(f => f.startsWith(p.manifest.slice(0, p.manifest.lastIndexOf("/") + 1)))).map(p => p.manifest));
   const affected = components.filter(c => [...reachable(packages, c.manifest).keys()].some(m => touched.has(m)))
     .map(c => c.id);
   const impacted = rows.filter(r => r.components.some(id => affected.includes(id)) || change.files.includes(r.source));
@@ -126,8 +133,10 @@ export function runForgeOS(args) {
   const raw = execFileSync("cargo", ["run", "--quiet", "--locked", "--manifest-path",
     file("../cargo-adapter/Cargo.toml"), "--", root, "apps/expense-tracker/Cargo.toml"],
     { encoding: "utf8", cwd: file("..") });
-  const record = values.evidence ? JSON.parse(read(values.evidence)) : undefined;
+  const record = values.evidence !== undefined ? JSON.parse(read(values.evidence)) : undefined;
   const report = analyze(parsed.model, JSON.parse(raw), change, record);
+  const after = changes(root, mode, values);
+  requireInput(JSON.stringify(change) === JSON.stringify(after), "Checkout changed during discovery");
   if (focus) {
     const id = focus.replace(/^@/, "");
     const component = report.components.find(c => c.id === id);

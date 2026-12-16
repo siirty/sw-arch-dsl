@@ -229,3 +229,7 @@ npm test
 runner. `npm run example:update` refreshes the committed example JSON from the
 typed, manually authored IR. After building, the package entry is
 `dist/src/index.js`.
+
+## ForgeOS pilot
+
+[Trace AT-003 from approved requirements to Cargo packages](docs/forgeos-acceptance.md) and review declared dependencies and launch paths. After building, run `node scripts/swarch.mjs forgeos context @runtime --project ../forge-os` with a current Rust toolchain. This external profile leaves the ForgeOS checkout unchanged.
