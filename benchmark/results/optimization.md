@@ -40,3 +40,18 @@ Visible counts use o200k_base once per recorded message. The host exposes no per
 - **Upkeep.** Replaying efcae7d and the four first-parent merges 5f76095, 43da170, effa9b7 and 7f74ff1 preserved 92 links, with no missing declared symbols or diagnostics. Automatic checks took 407–492 ms per subsequent snapshot on the same checkout. No ongoing work-time log exists for those merges. Measure maintenance alongside actual project work before estimating the share.
 
 Run the [reproduction commands](../../docs/optimization.md) after building. CI checks the frozen reports against the anonymous rows and exercises deterministic service and semantic regressions. Live agent trials and the separate ForgeOS checkout require a suitable host.
+
+## Follow-up on automated maintenance
+
+The [five-merge verification sample](upkeep.json) covers all first-parent merges from efcae7d through b108191 after warming the checkout at efcae7d. Each revision ran ForgeOS's own `cargo xtask verify` followed by a fresh sw-arch-dsl process for syntax index refresh, implementation ownership, policy, scenario bindings and impact analysis. Both commands passed on every revision. Coverage stayed at 92/101 without link edits.
+
+| Merge | Existing verification | Additional architecture analysis |
+|---|---:|---:|
+| #136 | 61.327 s | 0.760 s |
+| #137 | 56.073 s | 0.776 s |
+| #138 | 65.939 s | 0.761 s |
+| #139 | 80.852 s | 0.591 s |
+| #140 | 44.575 s | 0.443 s |
+| Total | 308.766 s | 3.331 s |
+
+The additional checks took **1.07% of 312.097 seconds** of combined automated verification. The existing verification includes ForgeOS's own dependency and requirements checks. Initial setup, Git checkout, external CI tasks, semantic indexing and human work are excluded. [Reproduce the sample](../README.md#automated-upkeep-across-forgeos-revisions) with a disposable checkout. A separate work log is still needed for the overall maintenance gate.

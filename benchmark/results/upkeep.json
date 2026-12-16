@@ -1,0 +1,60 @@
+{
+  "summary": {
+    "failed": 0,
+    "verificationMs": 308766,
+    "architectureMs": 3331,
+    "automaticShare": 0.01067296385418636
+  },
+  "rows": [
+    {
+      "base": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "revision": "5f760957078c0a5e2bb663f959121dd195a097778e30982cfa75a958a63ab4c0",
+      "productExit": 0,
+      "analysisExit": 0,
+      "verificationMs": 61327,
+      "architectureMs": 760,
+      "mapped": 92,
+      "clauses": 101
+    },
+    {
+      "base": "5f760957078c0a5e2bb663f959121dd195a097778e30982cfa75a958a63ab4c0",
+      "revision": "43da1709cf6c34e1b0be3e9af8d4d93e62a5e1f761fcc969eb63c4d8f3dd4c70",
+      "productExit": 0,
+      "analysisExit": 0,
+      "verificationMs": 56073,
+      "architectureMs": 776,
+      "mapped": 92,
+      "clauses": 101
+    },
+    {
+      "base": "43da1709cf6c34e1b0be3e9af8d4d93e62a5e1f761fcc969eb63c4d8f3dd4c70",
+      "revision": "effa9b74e8eb311f8dd88846f28ff17290a2ab5435fdde7e1a7e2468d87e6ea1",
+      "productExit": 0,
+      "analysisExit": 0,
+      "verificationMs": 65939,
+      "architectureMs": 761,
+      "mapped": 92,
+      "clauses": 101
+    },
+    {
+      "base": "effa9b74e8eb311f8dd88846f28ff17290a2ab5435fdde7e1a7e2468d87e6ea1",
+      "revision": "7f74ff1a56179cac8078791d32b5ae9e4a15051a1381891dc4711fc62eb7bdc3",
+      "productExit": 0,
+      "analysisExit": 0,
+      "verificationMs": 80852,
+      "architectureMs": 591,
+      "mapped": 92,
+      "clauses": 101
+    },
+    {
+      "base": "7f74ff1a56179cac8078791d32b5ae9e4a15051a1381891dc4711fc62eb7bdc3",
+      "revision": "b10819115227ba8f5b1707069eda82f268f0587c07539d2f07dd111d7eeb920e",
+      "productExit": 0,
+      "analysisExit": 0,
+      "verificationMs": 44575,
+      "architectureMs": 443,
+      "mapped": 92,
+      "clauses": 101
+    }
+  ]
+}
