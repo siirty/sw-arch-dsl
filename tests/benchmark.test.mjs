@@ -67,3 +67,67 @@ test("bootstrap varies across tasks and excludes incorrect answers from savings"
   assert.equal(report.arms.baseline.accuracy, 0.5);
   assert.equal(Math.round(report.ms.saving * 100), -90);
 });
+
+test("observable transcript size never fills missing provider usage", () => {
+  const rows = schedule()
+    .slice(0, 2)
+    .map(({ arm, pair, task }) => ({
+      arm,
+      pair,
+      task: task.id,
+      status: "ok",
+      correct: true,
+      visibleTokens: arm === "baseline" ? 100 : 150,
+      tokens: null,
+    }));
+  const result = summarize(rows);
+  assert.equal(result.tokens, null);
+  assert.equal(result.visibleTokens.saving, -0.5);
+  delete rows[0].visibleTokens;
+  assert.equal(summarize(rows).visibleTokens, null);
+});
+
+test("failed setup closes a trial and an absent pair makes the report incomplete", async (t) => {
+  const { mkdtempSync, rmSync, existsSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { spawnSync } = await import("node:child_process");
+  const dir = mkdtempSync(join(tmpdir(), "session-"));
+  t.after(() => rmSync(dir, { force: true, recursive: true }));
+  const run = (id) =>
+    spawnSync(process.execPath, ["benchmark/session.mjs", dir, id], {
+      encoding: "utf8",
+      env: { ...process.env, SWARCH_SUBJECT: join(dir, "absent") },
+    });
+  assert.equal(run("0").status, 1);
+  assert.equal(existsSync(join(dir, "0")), false);
+  assert.match(run("0").stderr, /Trial closed/);
+  const result = run("report");
+  assert.equal(result.status, 2);
+  const { summary, rows } = JSON.parse(result.stdout);
+  assert.equal(summary.complete, false);
+  assert.equal(summary.missing.length, 119);
+  assert.equal(summary.failed, 1);
+  assert.equal(rows[0].status, "setup-error");
+  assert.equal(rows[0].visibleTokens, null);
+});
+
+test("published ForgeOS results match all scheduled pairs and aggregate metrics", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { rows, summary } = JSON.parse(
+    readFileSync(new URL("../benchmark/results/forgeos.json", import.meta.url)),
+  );
+  const { categories, complete, missing, ...metrics } = summary;
+  assert.equal(complete, true);
+  assert.deepEqual(missing, []);
+  assert.deepEqual(
+    rows.map((r) => r.key),
+    schedule().map((t) => t.key),
+  );
+  assert.deepEqual(metrics, summarize(rows));
+  for (const [category, report] of Object.entries(categories))
+    assert.deepEqual(
+      report,
+      summarize(rows.filter((r) => r.task.startsWith(category + "-"))),
+    );
+});

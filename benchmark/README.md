@@ -14,3 +14,26 @@ The trusted provider executable receives one JSON object with instructions and t
 The JSONL journal records each attempt before the next trial. Inspect failed, timed-out, incorrect and unpaired trials before interpreting report.json. Accuracy includes failures. Savings use only pairs where both answers were correct. A positive value means lower assisted cost. The percentile intervals resample complete task groups with replacement 2,000 times and are exploratory. Token savings are null if either arm lacks usage for any included pair. Bytes are payload lengths, never token counts. Investigation time includes architecture analysis. Total time also includes setup and grading. Add maintenance separately to assisted totals when reporting end-to-end costs. Do not compare incomplete runs as successful benchmarks.
 
 The four code tasks exercise extensions of the existing converter with hidden regression and boundary cases. They do not establish productivity for arbitrary feature work. Diagnosis mutations are committed into clean snapshots. Review mutations remain visible in the working tree. Strict grading requires exact JSON keys and values. Smoke checks with deterministic fixture providers validate infrastructure only.
+
+## Independent agent sessions
+
+Use this mode with trusted agents that can follow a restricted command protocol. The host can access the scorer and all checkouts. Individual repository reads and submitted programs run under Bubblewrap. An agent with independent shell access could bypass this protocol. Use the stateless provider controller for untrusted participants.
+
+Build first. Create an empty, private, absolute results directory outside the subject and tool. Give each fresh agent a unique integer from 0 through 119. A host wrapper can hide these paths.
+
+```sh
+export SWARCH_SUBJECT=/absolute/path/to/forge-os
+node benchmark/session.mjs "$RESULTS" "$ID"
+# Follow the returned instructions, always using the same prefix including ID.
+node benchmark/session.mjs "$RESULTS" "$ID" ls
+```
+
+Use a new context for each trial, serialize commands within a trial and never share earlier answers. An example host instruction is “Independent benchmark. Run only /path/to/runner 21 and follow its trial instructions using only this command prefix. No delegation. Return just Recorded.” The wrapper forwards arguments to the session command after the results directory. Enforce the 180-second deadline on the host for abandoned sessions. Close those with the timeout command. Never replace failed runs.
+
+```sh
+node benchmark/session.mjs "$RESULTS" report > "$RESULTS/report.json"
+```
+
+Check for 60 attempts per arm and zero unpaired trials. Keep the directory private. It contains project excerpts and answers. The visibleTokens field counts each recorded prompt, query string, reply and submission once using o200k_base. It excludes host instructions, wrapper syntax, protocol overhead, hidden reasoning, cache behavior and repeated model context. Provider usage remains null.
+
+Report mode exits with status 2 when IDs are missing. The summary distinguishes schedule completeness from successful grading. Setup, reader infrastructure and grading errors count as failed attempts. See [the recorded ForgeOS run](results/forgeos.md).

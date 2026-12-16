@@ -227,10 +227,14 @@ export function summarize(rows) {
     unpaired: groups.size - both.length,
     pairs: pairs.length,
     ...Object.fromEntries(
-      ["ms", "tokens", "commands", "responseBytes", "totalMs"].map((k) => [
-        k,
-        savings(pairs, k),
-      ]),
+      [
+        "ms",
+        "tokens",
+        "visibleTokens",
+        "commands",
+        "responseBytes",
+        "totalMs",
+      ].map((k) => [k, savings(pairs, k)]),
     ),
   };
 }
