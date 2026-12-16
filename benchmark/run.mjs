@@ -181,17 +181,14 @@ export function feature(task, source) {
   }
 }
 
-function context(root) {
+function context(root, prompt) {
   const res = spawnSync(
     process.execPath,
-    [swarch, "forgeos", "impact", "--project", root],
+    [swarch, "brief", "--project", root, "--", prompt],
     { encoding: "utf8", timeout: 60000 },
   );
-  if (![0, 1].includes(res.status)) throw Error("Architecture analysis failed");
-  const { checks, impact, requirements, components, scenario } = JSON.parse(
-    res.stdout,
-  );
-  return { checks, impact, requirements, components, scenario };
+  if (res.status !== 0) throw Error("Architecture analysis failed");
+  return res.stdout.trim();
 }
 
 export function trial(
@@ -217,7 +214,8 @@ export function trial(
     fixture(root, project, task);
     const start = performance.now();
     row.setupMs = start - started;
-    const extra = arm === "assisted" ? context(root) : null;
+    const extra = arm === "assisted" ? context(root, task.prompt) : null;
+    row.autoContext = arm === "assisted";
     row.analysisMs = performance.now() - start;
     const input = JSON.stringify({ prompt: task.prompt, architecture: extra });
     row.inputBytes = Buffer.byteLength(input);

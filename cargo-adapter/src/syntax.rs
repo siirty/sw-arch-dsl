@@ -103,12 +103,79 @@ impl<'ast> Visit<'ast> for Index {
         visit::visit_expr_method_call(self, call);
     }
 }
+// Normalize only ordinary, unattributed function bodies. A direct string
+// argument always has type &'static str. Leave macro tokens, attributes,
+// signatures, const expressions and other literals intact.
+
+fn normalize_args(args: &mut syn::punctuated::Punctuated<syn::Expr, syn::Token![,]>) {
+    for arg in args {
+        if let syn::Expr::Lit(syn::ExprLit {
+            lit: syn::Lit::Str(s),
+            attrs,
+        }) = arg
+            && attrs.is_empty()
+            && s.suffix().is_empty()
+        {
+            *s = syn::LitStr::new("", s.span());
+        }
+    }
+}
+// Follow only the runtime call spine. Never descend into generics,
+// argument expressions, pattern/type positions or array repeat counts.
+fn runtime_call(expr: &mut syn::Expr) {
+    match expr {
+        syn::Expr::Try(t) if t.attrs.is_empty() => runtime_call(&mut t.expr),
+        syn::Expr::Await(a) if a.attrs.is_empty() => runtime_call(&mut a.base),
+        syn::Expr::Call(c) if c.attrs.is_empty() => normalize_args(&mut c.args),
+        syn::Expr::MethodCall(c) if c.attrs.is_empty() => {
+            normalize_args(&mut c.args);
+            runtime_call(&mut c.receiver);
+        }
+        _ => {}
+    }
+}
+fn normalize_block(block: &mut syn::Block) {
+    for stmt in &mut block.stmts {
+        match stmt {
+            syn::Stmt::Expr(expr, _) => runtime_call(expr),
+            syn::Stmt::Local(local) if local.attrs.is_empty() => {
+                if let Some(init) = &mut local.init {
+                    runtime_call(&mut init.expr);
+                }
+            }
+            _ => {}
+        }
+    }
+}
+fn shape(mut file: syn::File) -> String {
+    if file.attrs.is_empty() {
+        for item in &mut file.items {
+            match item {
+                syn::Item::Fn(f) if f.attrs.is_empty() && f.sig.constness.is_none() => {
+                    normalize_block(&mut f.block)
+                }
+                syn::Item::Impl(i) if i.attrs.is_empty() => {
+                    for member in &mut i.items {
+                        if let syn::ImplItem::Fn(f) = member
+                            && f.attrs.is_empty()
+                            && f.sig.constness.is_none()
+                        {
+                            normalize_block(&mut f.block);
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    file.to_token_stream().to_string()
+}
 fn parse(text: &str) -> Value {
     match syn::parse_file(text) {
         Ok(file) => {
             let mut index = Index::default();
             index.visit_file(&file);
-            json!({"nodes":index.nodes,"edges":index.edges})
+            json!({"nodes":index.nodes,"edges":index.edges,"shape":shape(file)})
         }
         Err(e) => json!({"error":e.to_string(),"at":location(e.span().start())}),
     }
@@ -143,6 +210,36 @@ pub fn scip(path: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn semantic_shape() {
+        assert_ne!(
+            parse(r#"fn f(){ S::<{len("a")}>.pick(); }"#)["shape"],
+            parse(r#"fn f(){ S::<{len("ab")}>.pick(); }"#)["shape"]
+        );
+        assert_ne!(
+            parse(r#"fn f(){ [0; len("a")]; }"#)["shape"],
+            parse(r#"fn f(){ [0; len("ab")]; }"#)["shape"]
+        );
+        assert_eq!(
+            parse(r#"fn f(){ let path = x.join("a"); }"#)["shape"],
+            parse(r#"fn f(){ let path = x.join("b"); }"#)["shape"]
+        );
+        let baseline = parse(r#"fn f(){ g("hello"); }"#);
+        let same = parse("// note\nfn f(){ g(\"world\"); }");
+        assert_eq!(baseline["shape"], same["shape"]);
+        assert_ne!(
+            baseline["shape"],
+            parse(r#"fn f(){ h("hello"); }"#)["shape"]
+        );
+        assert_ne!(
+            parse(r#"fn f(){ g!("a"); }"#)["shape"],
+            parse(r#"fn f(){ g!("b"); }"#)["shape"]
+        );
+        assert_ne!(
+            parse(r#"fn f(){ g(1u8); }"#)["shape"],
+            parse(r#"fn f(){ g(2u16); }"#)["shape"]
+        );
+    }
     #[test]
     fn nested_and_conditional() {
         let data = parse(
