@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+// Trusted controller. The provider receives only the conversation on stdin.
+// The model has no direct filesystem access. Use a tool-free provider.
+import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+
+const input = JSON.parse(readFileSync(0, "utf8"));
+const provider = process.env.SWARCH_PROVIDER;
+if (!provider?.startsWith("/"))
+  throw Error("Set SWARCH_PROVIDER to a trusted absolute executable");
+const transcript = [{ role: "user", content: JSON.stringify(input) }];
+const instructions =
+  'Solve the repository task. Reply as a single JSON object. To read the project, return {"read":["rg","pattern","path"]} or other argv for cat, ls, head, tail, git diff. Working directory is the project root. For a final answer return {"answer":{...}} with exactly the requested fields. Use relative paths. No markdown.';
+let tokens = 0;
+for (let commands = 0; commands <= 15; commands++) {
+  const turn = spawnSync(provider, [], {
+    cwd: tmpdir(),
+    input: JSON.stringify({ instructions, transcript }),
+    encoding: "utf8",
+    timeout: 45000,
+    maxBuffer: 1 << 20,
+  });
+  if (turn.status !== 0) throw Error("Provider failed");
+  const { message, usage } = JSON.parse(turn.stdout);
+  if (
+    Number.isSafeInteger(usage?.total_tokens) &&
+    usage.total_tokens > 0 &&
+    tokens !== null
+  )
+    tokens += usage.total_tokens;
+  else tokens = null;
+  if (Object.hasOwn(message, "answer")) {
+    console.log(JSON.stringify({ answer: message.answer, tokens, commands }));
+    process.exit(0);
+  }
+  if (
+    commands === 15 ||
+    !Array.isArray(message.read) ||
+    !message.read.every((x) => typeof x === "string")
+  )
+    throw Error("Invalid request or exhausted command limit");
+  const read = spawnSync(
+    process.execPath,
+    [process.env.SWARCH_READER, ...message.read],
+    { encoding: "utf8", timeout: 6500, maxBuffer: 131072 },
+  );
+  if (read.error) throw read.error;
+  transcript.push(
+    { role: "assistant", content: JSON.stringify(message) },
+    {
+      role: "user",
+      content: JSON.stringify({
+        exit: read.status,
+        output: (read.stdout + read.stderr).slice(0, 12000),
+      }),
+    },
+  );
+}
