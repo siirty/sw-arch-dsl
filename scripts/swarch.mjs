@@ -5,7 +5,11 @@ import { checkConformance, discoverTypeScript, listContractObligations, parseMod
 
 const usage = "Usage: swarch check [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--unmodeled off|warning|error] [--cross-boundary off|warning|error] [--require-obligations none|test|all] [--require-coverage none|discovery|verified] [--format text|json] | swarch obligations [--project DIR] [--model FILE_OR_DIR] [--format text|json] | swarch diff --base REV --head REV [--project DIR] [--model FILE_OR_DIR] | swarch view [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--base REV --head REV]";
 const args = process.argv.slice(2);
-if (args[0] === "diff") {
+if (args[0] === "forgeos") {
+  const { runForgeOS } = await import("./forgeos.mjs");
+  try { runForgeOS(args.slice(1)); }
+  catch (error) { console.error(`forgeos.input: ${error.message}`); process.exitCode = 2; }
+} else if (args[0] === "diff") {
   const { runDiff } = await import("./diff.mjs");
   await runDiff(args.slice(1));
 } else if (args[0] === "view") {
