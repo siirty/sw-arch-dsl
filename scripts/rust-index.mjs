@@ -264,10 +264,48 @@ function semanticIndex(root, cache, standalone) {
   }
   return result;
 }
+export function bindings(graph, digest) {
+  return {
+    digest,
+    nodes: graph.nodes.map((n) => [n.id, n.symbol]),
+    edges: graph.edges.map((e) => [
+      e.from,
+      e.name,
+      e.kind,
+      e.symbol,
+      e.to,
+      e.resolution,
+    ]),
+  };
+}
+export function applyBindings(graph, saved) {
+  if (
+    saved.nodes.length !== graph.nodes.length ||
+    saved.edges.length !== graph.edges.length ||
+    graph.nodes.some((n, i) => n.id !== saved.nodes[i][0]) ||
+    graph.edges.some(
+      (e, i) =>
+        e.from !== saved.edges[i][0] ||
+        e.name !== saved.edges[i][1] ||
+        (e.kind !== saved.edges[i][2] &&
+          !(
+            e.kind === "calls" &&
+            ["constructs", "references"].includes(saved.edges[i][2])
+          )),
+    )
+  )
+    return false;
+  graph.nodes.forEach((n, i) => (n.symbol = saved.nodes[i][1]));
+  graph.edges.forEach((e, i) => {
+    [, , e.kind, e.symbol, e.to, e.resolution] = saved.edges[i];
+  });
+  return true;
+}
 export function discoverRust(
   project,
   {
     semantic = false,
+    incremental = false,
     trusted = false,
     refresh = false,
     cacheDir,
@@ -277,6 +315,8 @@ export function discoverRust(
   const root = realpathSync(project);
   if (git(root, "rev-parse", "--show-prefix").trim())
     throw Error("Use repository root");
+  if (incremental && !semantic)
+    throw Error("--incremental requires --semantic");
   if (semantic && !trusted)
     throw Error(
       "Semantic indexing runs project build scripts. Use --trusted-project only on a trusted disposable checkout.",
@@ -346,22 +386,99 @@ export function discoverRust(
         ),
       }
     : null;
+  // Cache resolutions by stable syntax order rather than stale source spans.
+  // Non-source inputs, build scripts and parse failures always use exact bytes.
+  const shapes = new Map(
+    parsed
+      .filter((f) => f.shape && !f.path.endsWith("build.rs"))
+      .map((f) => [f.path, sha(f.shape)]),
+  );
+  // include_bytes! and include_str! observe source bytes, even comments.
+  let opaqueInclude = false;
+  const included = new Map();
+  if (semantic)
+    for (const f of files) {
+      for (const match of f.content.matchAll(
+        /\binclude_(?:bytes|str)\s*!\s*[({[]\s*(?:"([^"\\]+)")?/g,
+      )) {
+        const path = match[1] && resolve(root, dirname(f.path), match[1]);
+        if (path && path.startsWith(root + "/") && !existsSync(path)) {
+          included.set(relative(root, path), null);
+          continue;
+        }
+        if (
+          !path ||
+          !path.startsWith(root + "/") ||
+          !existsSync(path) ||
+          realpathSync(path) !== path ||
+          !lstatSync(path).isFile()
+        ) {
+          opaqueInclude = true;
+          continue;
+        }
+        included.set(relative(root, path), sha(readFileSync(path)));
+        shapes.delete(relative(root, path));
+      }
+    }
+  const dynamic =
+    opaqueInclude ||
+    all.some(
+      (f) =>
+        /(^|\/)build\.rs$/.test(f.path) ||
+        (f.path.endsWith("Cargo.toml") &&
+          /\b(?:build|proc-macro)["']?\s*=/.test(f.content)),
+    );
+  const signature =
+    semantic && incremental && !dynamic
+      ? snapshot(
+          all.map((f) => ({
+            path: f.path,
+            hash: shapes.has(f.path) ? "shape:" + shapes.get(f.path) : f.hash,
+          })),
+        )
+      : digest;
   const indexFile = join(
     cache,
-    sha(JSON.stringify([root, digest, configuration, version])) + ".scip.json",
+    sha(
+      JSON.stringify([
+        root,
+        signature,
+        [...included],
+        configuration,
+        version,
+        "bindings-v1",
+      ]),
+    ) + ".bindings.json",
   );
-  let docs =
-    semantic && !refresh && existsSync(indexFile)
-      ? JSON.parse(read(indexFile))
-      : [];
-  if (semantic && !docs.length) {
-    docs = semanticIndex(root, cache, standalone);
-    if (snapshot(inputs(root)) !== digest)
-      throw Error("Project changed during analysis");
-    if (!docs.length) throw Error("No semantic data");
-    save(indexFile, docs);
+  function changed() {
+    return (
+      snapshot(inputs(root)) !== digest ||
+      [...included].some(([name, hash]) => {
+        const full = join(root, name);
+        return hash === null
+          ? existsSync(full)
+          : realpathSync(full) !== full || sha(readFileSync(full)) !== hash;
+      })
+    );
   }
-  const graph = link(parsed, docs);
+  let graph = link(parsed, []);
+  let semanticReuse = "none";
+  if (semantic) {
+    const saved =
+      !refresh && !opaqueInclude && existsSync(indexFile)
+        ? JSON.parse(read(indexFile))
+        : null;
+    if (saved && applyBindings(graph, saved)) {
+      semanticReuse = saved.digest === digest ? "exact" : "shape";
+    } else {
+      const docs = semanticIndex(root, cache, standalone);
+      if (!docs.length) throw Error("No semantic data");
+      graph = link(parsed, docs);
+      if (changed()) throw Error("Project changed during analysis");
+      save(indexFile, bindings(graph, digest));
+    }
+    if (changed()) throw Error("Project changed during analysis");
+  }
   const matched = new Set(
     graph.nodes.filter((n) => n.symbol).map((n) => n.file),
   );
@@ -399,6 +516,7 @@ export function discoverRust(
     files: files.length,
     reused: files.length - missing.length,
     semantic: matched.size > 0,
+    semanticReuse,
     configuration,
     diagnostics,
     ...graph,
@@ -411,6 +529,7 @@ export function runRust(args) {
     options: {
       project: { type: "string", default: "." },
       semantic: { type: "boolean" },
+      incremental: { type: "boolean" },
       "trusted-project": { type: "boolean" },
       refresh: { type: "boolean" },
       cache: { type: "string" },
@@ -421,6 +540,7 @@ export function runRust(args) {
   });
   const graph = discoverRust(v.project, {
     semantic: v.semantic,
+    incremental: v.incremental,
     trusted: v["trusted-project"],
     refresh: v.refresh,
     cacheDir: v.cache,

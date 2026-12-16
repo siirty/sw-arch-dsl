@@ -39,3 +39,7 @@ Check for 60 attempts per arm and zero unpaired trials. Keep the directory priva
 Report mode exits with status 2 when IDs are missing. The summary distinguishes schedule completeness from successful grading. Setup, reader infrastructure and grading errors count as failed attempts. See [the recorded ForgeOS run](results/forgeos.md).
 
 On a Linux host with Bubblewrap and ripgrep, run `SWARCH_TEST_READER=1 node --test tests/benchmark.test.mjs` to exercise pathless search and oversized output. Commands read from the project with stdin disabled. Large outputs are capped, so use narrow queries.
+
+## Live tool sessions
+
+In the optimized relay an assisted agent can explicitly invoke arch, which calls the production swarch brief CLI with its task. The agent may supply a different topic or call context, constraints, tests, dependencies or impact. Each invocation counts as one query and includes CLI startup time. The controller records exit, success, elapsed milliseconds and returned bytes. Status 1 from impact is a policy finding with usable evidence. A failed invocation remains in the trial. A custom search is counted under successful use but excluded from the conservative task-default adoption metric unless it is a review-specific tool. Baseline agents keep the original repository queries. The automatic provider controller supplies a brief instead of the legacy fixed impact summary. That is a different experiment from voluntary use.

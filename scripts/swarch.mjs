@@ -5,7 +5,12 @@ import { checkConformance, discoverTypeScript, listContractObligations, parseMod
 
 const usage = "Usage: swarch check [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--unmodeled off|warning|error] [--cross-boundary off|warning|error] [--require-obligations none|test|all] [--require-coverage none|discovery|verified] [--format text|json] | swarch obligations [--project DIR] [--model FILE_OR_DIR] [--format text|json] | swarch diff --base REV --head REV [--project DIR] [--model FILE_OR_DIR] | swarch view [--project DIR] [--model FILE_OR_DIR] [--tsconfig FILE] [--base REV --head REV]";
 const args = process.argv.slice(2);
-if (args[0]==="knowledge") {
+if (args[0]==="brief"||args[0]==="serve") {
+ try {
+  if(args[0]==="serve")await (await import("./service.mjs")).serve(args.slice(1));
+  else (await import("./brief.mjs")).runBrief(args.slice(1));
+ }catch(e){console.error(e.message);process.exitCode=2}
+} else if (args[0]==="knowledge") {
   const {runKnowledge}=await import("./knowledge.mjs");
   try {await runKnowledge(args.slice(1))} catch(error){console.error(error.message);process.exitCode=2;}
 } else

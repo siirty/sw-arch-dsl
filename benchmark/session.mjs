@@ -1,5 +1,7 @@
 // One independent tool-using agent per trial. Host orchestration supplies only
 // the assigned index and the read/submit command. The reader isolates each query.
+import { usage } from "./usage.mjs";
+import { invoke, toolNames } from "./tools.mjs";
 import { fixture, feature } from "./run.mjs";
 import { schedule, revision, grade, summarize } from "./core.mjs";
 import { spawnSync } from "node:child_process";
@@ -57,6 +59,7 @@ async function main() {
       rows.push(row);
     }
     const summary = { ...summarize(rows), missing, complete: !missing.length };
+    summary.use = usage(rows);
     summary.categories = Object.fromEntries(
       [...new Set(runs.map((r) => r.task.category))].map((k) => [
         k,
@@ -107,6 +110,7 @@ async function main() {
       start: null,
       commands: 0,
       tokens: null,
+      tools: [],
     };
     try {
       fixture(root, resolve(process.env.SWARCH_SUBJECT), task);
@@ -124,7 +128,7 @@ async function main() {
         " " +
         instructions +
         (arm === "assisted"
-          ? " You also have arch as a query for the project architecture overview, or arch TEXT to filter approved requirements, packages and flows."
+          ? " For architecture, requirements, diagnosis or review, try arch first for a task-specific swarch brief. Other optional tools are arch TEXT, context TARGET, constraints TARGET, tests TARGET, dependencies TARGET or impact. Verify evidence when needed."
           : ""),
     );
   } else {
@@ -161,49 +165,11 @@ async function main() {
       write(row);
       log([cmd, ...args].join(" "));
       try {
-        if (cmd === "arch" && arm === "assisted") {
-          const { loadProject } = await import("../scripts/context.mjs");
-          const { assess } = await import("../scripts/verification.mjs");
-          const d = assess(loadProject({ project: root }));
-          const q = args.join(" ").toLowerCase();
-          const lines = [
-            ...d.checks.map((c) =>
-              [
-                c.id,
-                c.status,
-                ...c.path.map((e) => e.from + " → " + e.to),
-              ].join(" "),
-            ),
-            ...d.inventory.map(
-              (p) =>
-                p.name +
-                " " +
-                p.manifest +
-                " " +
-                p.dependencies.map((e) => e.kind + " " + e.to).join(", "),
-            ),
-            ...d.scenarios.map((f) =>
-              [
-                f.title,
-                f.requirements.join(","),
-                f.test,
-                ...new Set(
-                  Object.values(f.paths)
-                    .flat()
-                    .map((s) => s.symbol),
-                ),
-              ].join(" "),
-            ),
-            ...d.catalog.map((r) =>
-              [r.id, r.verification.split(" ")[0], r.statement].join(" "),
-            ),
-          ];
-          output(
-            lines
-              .filter((l) => l.toLowerCase().includes(q))
-              .join("\n")
-              .slice(0, 10000),
-          );
+        if (toolNames.includes(cmd) && arm === "assisted") {
+          const { text, event } = invoke(root, cmd, args, task.prompt);
+          row.tools.push(event);
+          write(row);
+          output(text);
         } else {
           const r = spawnSync(
             process.execPath,

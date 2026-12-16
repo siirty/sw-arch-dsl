@@ -1,3 +1,4 @@
+import { attachOwners } from "../examples/forgeos/owners.mjs";
 import { getEncoding } from "js-tiktoken";
 import { parseArgs } from "node:util";
 import { resolve, dirname } from "node:path";
@@ -8,18 +9,6 @@ import { knowledge } from "./knowledge.mjs";
 let tokenizer;
 export const countTokens = (text) =>
   (tokenizer ??= getEncoding("o200k_base")).encode(text, [], []).length;
-const mappings = {
-  "VAL-003": ["validator", "runtime"],
-  "RUN-001": ["runtime"],
-  "RUN-006": ["runtime"],
-  "RUN-011": ["runtime", "shell"],
-  "APP-003": ["runtime", "trust"],
-  "APP-006": ["runtime"],
-  "SEC-003": ["runtime", "sandbox"],
-  "SEC-007": ["sandbox", "runtime"],
-  "SEC-008": ["runtime", "validator"],
-  "UI-003": ["shell"],
-};
 export function loadProject(opts) {
   const root = resolve(opts.project ?? ".");
   const { report, inventory } = loadReport(
@@ -37,13 +26,7 @@ export function loadProject(opts) {
     graph.digest !== fresh.digest
   )
     throw Error("Stale Rust index. Rebuild for this checkout.");
-  const requirements = [...approved(inventory.catalog).values()].map((row) => ({
-    ...row,
-    components:
-      mappings[row.id] ??
-      report.requirements.find((x) => x.id === row.id)?.components ??
-      [],
-  }));
+  const requirements = attachOwners(report, approved(inventory.catalog));
   const project = { root, graph, report, requirements };
   return {
     ...project,

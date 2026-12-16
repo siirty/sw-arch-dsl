@@ -35,7 +35,7 @@ test("behavioral records require the exact clean revision", () => {
 });
 
 const cargo = spawnSync("cargo", ["--version"]).status === 0;
-test("ForgeOS CLI analyzes a Cargo workspace and excluded app", { skip: !cargo && !process.env.SWARCH_REQUIRE_CARGO }, t => {
+test("ForgeOS CLI analyzes a Cargo workspace and excluded app", { skip: !cargo && !process.env.SWARCH_REQUIRE_CARGO }, async t => {
   const root = mkdtempSync(join(tmpdir(), "forgeos-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   function write(path, data) {
@@ -78,6 +78,13 @@ test("ForgeOS CLI analyzes a Cargo workspace and excluded app", { skip: !cargo &
   assert.deepEqual(report.unmapped, ["crates/forgeos-extra/Cargo.toml"]);
   assert.equal(report.scenario.evidence.status, "missing");
   assert.equal(run(0, "context", "@runtime").focus.requirements[0].id, "RUN-001");
+  const {exercise}=await import("../benchmark/performance.mjs");
+  const {loadProject}=await import("../scripts/context.mjs");
+  await exercise(root,loadProject({project:root}),[
+    {mode:"context",target:"@runtime"},
+    {mode:"constraints",target:"@shell"},
+    {mode:"brief",target:"Review runtime dependencies"}
+  ]);
   const html = run(0, "impact", "--format", "html");
   assert.match(html, /href="#runtime"/);
   assert.match(html, /Test &lt;script&gt;/);
