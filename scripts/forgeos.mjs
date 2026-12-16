@@ -18,7 +18,7 @@ function requireInput(ok, message) {
   if (!ok) throw new Error(message);
 }
 
-export function requirements(catalog) {
+export function approved(catalog) {
   const found = new Map();
   for (const [source, data] of Object.entries(catalog)) {
     for (const row of data.requirement) {
@@ -33,6 +33,11 @@ export function requirements(catalog) {
       found.set(row.id, { ...row, source });
     }
   }
+  return found;
+}
+
+export function requirements(catalog) {
+  const found = approved(catalog);
   return Object.entries(links).map(([id, components]) => {
     const row = found.get(id);
     requireInput(row && /\bAT-003\b/.test(row.verification), "Missing AT-003 link for " + id);
@@ -120,13 +125,7 @@ export function analyze(model, inventory, change, record) {
   };
 }
 
-export function runForgeOS(args) {
-  const { values, positionals: [mode, focus, ...extra] } = parseArgs({ args, allowPositionals: true,
-    options: Object.fromEntries(["project", "base", "head", "evidence", "format"].map(k => [k, { type: "string" }])) });
-  requireInput(["context", "impact", "review"].includes(mode) && !extra.length && (mode === "context" || !focus)
-    && (mode === "review" || (!values.base && !values.head)) && ["json", "html"].includes(values.format ?? "json"),
-    "Expected forgeos context [@id] | impact | review --base REV --head REV [--project DIR] [--evidence FILE] [--format json|html]");
-  const root = resolve(values.project ?? ".");
+export function loadReport(root,mode="context",values={}) {
   const change = changes(root, mode, values);
   const parsed = parseModel([{ path: "system.sg", content: read(file("../examples/forgeos/system.sg")) }]);
   requireInput(parsed.ok, JSON.stringify(parsed.diagnostics));
@@ -134,9 +133,21 @@ export function runForgeOS(args) {
     file("../cargo-adapter/Cargo.toml"), "--", root, "apps/expense-tracker/Cargo.toml"],
     { encoding: "utf8", cwd: file("..") });
   const record = values.evidence !== undefined ? JSON.parse(read(values.evidence)) : undefined;
-  const report = analyze(parsed.model, JSON.parse(raw), change, record);
+  const inventory=JSON.parse(raw);
+  const report = analyze(parsed.model, inventory, change, record);
   const after = changes(root, mode, values);
   requireInput(JSON.stringify(change) === JSON.stringify(after), "Checkout changed during discovery");
+  return {report, inventory};
+}
+
+export function runForgeOS(args) {
+  const { values, positionals: [mode, focus, ...extra] } = parseArgs({ args, allowPositionals: true,
+    options: Object.fromEntries(["project", "base", "head", "evidence", "format"].map(k => [k, { type: "string" }])) });
+  requireInput(["context", "impact", "review"].includes(mode) && !extra.length && (mode === "context" || !focus)
+    && (mode === "review" || (!values.base && !values.head)) && ["json", "html"].includes(values.format ?? "json"),
+    "Expected forgeos context [@id] | impact | review --base REV --head REV [--project DIR] [--evidence FILE] [--format json|html]");
+  const root = resolve(values.project ?? ".");
+  const {report}=loadReport(root,mode,values);
   if (focus) {
     const id = focus.replace(/^@/, "");
     const component = report.components.find(c => c.id === id);

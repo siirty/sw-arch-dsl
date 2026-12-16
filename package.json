@@ -8,7 +8,15 @@
   "bin": {
     "swarch": "./scripts/swarch.mjs"
   },
-  "files": ["dist", "scripts", "viewer", "examples/forgeos", "cargo-adapter/Cargo.toml", "cargo-adapter/Cargo.lock", "cargo-adapter/src"],
+  "files": [
+    "dist",
+    "scripts",
+    "viewer",
+    "examples/forgeos",
+    "cargo-adapter/Cargo.toml",
+    "cargo-adapter/Cargo.lock",
+    "cargo-adapter/src"
+  ],
   "engines": {
     "node": ">=22"
   },
@@ -20,5 +28,8 @@
   },
   "devDependencies": {
     "typescript": "^5.9.0"
+  },
+  "dependencies": {
+    "js-tiktoken": "1.0.21"
   }
 }
