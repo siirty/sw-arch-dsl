@@ -11,7 +11,22 @@ The model should support four uses:
 3. **Review** — compare model revisions as a semantic graph diff, highlight changed nodes and interactions, and drill down to the underlying source changes.
 4. **Verification** — turn contracts and behavioral flows into test obligations, and later use tests/runtime observations as evidence that the implementation matches the model.
 
-This repository intentionally starts small. The first prototype is TypeScript-first and should validate the core hypothesis before adding multi-language support, runtime tracing, or advanced test generation.
+## Working with ForgeOS
+
+Use Node 22+, Git and a current Rust toolchain. With a sibling ForgeOS checkout, start with a bounded query and generate an offline view in a private directory.
+
+```sh
+npm ci
+npm run build
+node scripts/swarch.mjs context RUN-011 --project ../forge-os --budget 1000 --format text
+node scripts/swarch.mjs explore --project ../forge-os --output ../architecture.html
+```
+
+Open the HTML locally. Add [semantic discovery](docs/rust-discovery.md) for precise callers and [verification records](docs/verification.md) for executed tests. The default snapshot includes declared paths and source structure. Keep generated files private.
+
+- [Query the architecture](docs/context.md), [compare revisions](docs/explorer.md) and [review lessons](docs/knowledge.md).
+- [Load a JSON snapshot in the ForgeOS shell](https://github.com/siirty/forge-os/blob/main/specifications/architecture-panel.md).
+- [Check phase acceptance](docs/platform.md) and [read the agent benchmark](benchmark/results/forgeos.md).
 
 See [docs/vision.md](docs/vision.md) and [examples/invitation-flow.sg](examples/invitation-flow.sg).
 
