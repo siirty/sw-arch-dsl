@@ -1,0 +1,2764 @@
+{
+  "summary": {
+    "arms": {
+      "baseline": {
+        "attempted": 60,
+        "correct": 57,
+        "accuracy": 0.95,
+        "failures": 0
+      },
+      "assisted": {
+        "attempted": 60,
+        "correct": 56,
+        "accuracy": 0.9333333333333333,
+        "failures": 0
+      }
+    },
+    "completed": 60,
+    "assistedOnly": 0,
+    "baselineOnly": 1,
+    "failed": 0,
+    "unpaired": 0,
+    "pairs": 56,
+    "ms": {
+      "saving": -0.004207071356797876,
+      "ci95": [
+        -0.16202341251232255,
+        0.13877733900523148
+      ]
+    },
+    "tokens": null,
+    "visibleTokens": {
+      "saving": 0.2496652057462868,
+      "ci95": [
+        -0.06585817518553072,
+        0.4701415776753832
+      ]
+    },
+    "commands": {
+      "saving": 0.09178743961352653,
+      "ci95": [
+        -0.10897435897435903,
+        0.2637795275590551
+      ]
+    },
+    "responseBytes": {
+      "saving": 0.04380355822349824,
+      "ci95": [
+        -0.001673866090712739,
+        0.11048599473306198
+      ]
+    },
+    "totalMs": {
+      "saving": -0.0027970367019169995,
+      "ci95": [
+        -0.1560243815836193,
+        0.13577122326887037
+      ]
+    },
+    "missing": [],
+    "complete": true,
+    "use": {
+      "assisted": 60,
+      "invoked": 36,
+      "used": 34,
+      "eligible": 48,
+      "relevant": 21,
+      "adoption": 0.4375,
+      "calls": 36,
+      "successful": 34,
+      "failed": 2,
+      "p50Ms": 2465,
+      "p95Ms": 3633,
+      "byCommand": {
+        "brief": 34,
+        "dependencies": 2
+      },
+      "categories": {
+        "architecture": {
+          "attempts": 12,
+          "used": 1,
+          "correctWhenUsed": 1
+        },
+        "impact": {
+          "attempts": 12,
+          "used": 12,
+          "correctWhenUsed": 12
+        },
+        "diagnosis": {
+          "attempts": 12,
+          "used": 9,
+          "correctWhenUsed": 9
+        },
+        "feature": {
+          "attempts": 12,
+          "used": 0,
+          "correctWhenUsed": 0
+        },
+        "review": {
+          "attempts": 12,
+          "used": 12,
+          "correctWhenUsed": 12
+        }
+      }
+    },
+    "categories": {
+      "architecture": {
+        "arms": {
+          "baseline": {
+            "attempted": 12,
+            "correct": 9,
+            "accuracy": 0.75,
+            "failures": 0
+          },
+          "assisted": {
+            "attempted": 12,
+            "correct": 9,
+            "accuracy": 0.75,
+            "failures": 0
+          }
+        },
+        "completed": 12,
+        "assistedOnly": 0,
+        "baselineOnly": 0,
+        "failed": 0,
+        "unpaired": 0,
+        "pairs": 9,
+        "ms": {
+          "saving": -0.15389888603256208,
+          "ci95": [
+            -0.44104580656780934,
+            0.03099430639870293
+          ]
+        },
+        "tokens": null,
+        "visibleTokens": {
+          "saving": 0.18297715549005156,
+          "ci95": [
+            -0.08418780356179179,
+            0.3560165975103734
+          ]
+        },
+        "commands": {
+          "saving": -0.027027027027026973,
+          "ci95": [
+            -0.22222222222222232,
+            0.19999999999999996
+          ]
+        },
+        "responseBytes": {
+          "saving": 0,
+          "ci95": [
+            0,
+            0
+          ]
+        },
+        "totalMs": {
+          "saving": -0.15016049193153314,
+          "ci95": [
+            -0.43009211873080866,
+            0.029716963588351297
+          ]
+        }
+      },
+      "impact": {
+        "arms": {
+          "baseline": {
+            "attempted": 12,
+            "correct": 12,
+            "accuracy": 1,
+            "failures": 0
+          },
+          "assisted": {
+            "attempted": 12,
+            "correct": 12,
+            "accuracy": 1,
+            "failures": 0
+          }
+        },
+        "completed": 12,
+        "assistedOnly": 0,
+        "baselineOnly": 0,
+        "failed": 0,
+        "unpaired": 0,
+        "pairs": 12,
+        "ms": {
+          "saving": -0.1657851259315608,
+          "ci95": [
+            -0.46629902824986247,
+            0.10242683797287655
+          ]
+        },
+        "tokens": null,
+        "visibleTokens": {
+          "saving": 0.15463328941589816,
+          "ci95": [
+            -0.15936371052324905,
+            0.42457451224574516
+          ]
+        },
+        "commands": {
+          "saving": 0.022222222222222254,
+          "ci95": [
+            -0.41176470588235303,
+            0.375
+          ]
+        },
+        "responseBytes": {
+          "saving": 0,
+          "ci95": [
+            0,
+            0
+          ]
+        },
+        "totalMs": {
+          "saving": -0.15995376286623753,
+          "ci95": [
+            -0.44827444423124363,
+            0.10122638051121402
+          ]
+        }
+      },
+      "diagnosis": {
+        "arms": {
+          "baseline": {
+            "attempted": 12,
+            "correct": 12,
+            "accuracy": 1,
+            "failures": 0
+          },
+          "assisted": {
+            "attempted": 12,
+            "correct": 11,
+            "accuracy": 0.9166666666666666,
+            "failures": 0
+          }
+        },
+        "completed": 12,
+        "assistedOnly": 0,
+        "baselineOnly": 1,
+        "failed": 0,
+        "unpaired": 0,
+        "pairs": 11,
+        "ms": {
+          "saving": 0.2539926850360591,
+          "ci95": [
+            -0.07832164557406607,
+            0.43867673681049046
+          ]
+        },
+        "tokens": null,
+        "visibleTokens": {
+          "saving": 0.46140130753483455,
+          "ci95": [
+            -1.0733222866611434,
+            0.8121482856645588
+          ]
+        },
+        "commands": {
+          "saving": 0.352112676056338,
+          "ci95": [
+            -0.04166666666666674,
+            0.56
+          ]
+        },
+        "responseBytes": {
+          "saving": 0,
+          "ci95": [
+            0,
+            0
+          ]
+        },
+        "totalMs": {
+          "saving": 0.2521595165500965,
+          "ci95": [
+            -0.0714178872639828,
+            0.43306010928961747
+          ]
+        }
+      },
+      "feature": {
+        "arms": {
+          "baseline": {
+            "attempted": 12,
+            "correct": 12,
+            "accuracy": 1,
+            "failures": 0
+          },
+          "assisted": {
+            "attempted": 12,
+            "correct": 12,
+            "accuracy": 1,
+            "failures": 0
+          }
+        },
+        "completed": 12,
+        "assistedOnly": 0,
+        "baselineOnly": 0,
+        "failed": 0,
+        "unpaired": 0,
+        "pairs": 12,
+        "ms": {
+          "saving": 0.09596754633350613,
+          "ci95": [
+            0.050364645299572186,
+            0.1404309791072642
+          ]
+        },
+        "tokens": null,
+        "visibleTokens": {
+          "saving": 0.1350256969319421,
+          "ci95": [
+            -0.08059829059829049,
+            0.4448786223113632
+          ]
+        },
+        "commands": {
+          "saving": -0.25,
+          "ci95": [
+            -0.7307692307692308,
+            0.06896551724137934
+          ]
+        },
+        "responseBytes": {
+          "saving": 0.050615732596129726,
+          "ci95": [
+            -0.0017204736362717021,
+            0.13552180303772665
+          ]
+        },
+        "totalMs": {
+          "saving": 0.09346449549607339,
+          "ci95": [
+            0.04814470999325671,
+            0.13917759502111582
+          ]
+        }
+      },
+      "review": {
+        "arms": {
+          "baseline": {
+            "attempted": 12,
+            "correct": 12,
+            "accuracy": 1,
+            "failures": 0
+          },
+          "assisted": {
+            "attempted": 12,
+            "correct": 12,
+            "accuracy": 1,
+            "failures": 0
+          }
+        },
+        "completed": 12,
+        "assistedOnly": 0,
+        "baselineOnly": 0,
+        "failed": 0,
+        "unpaired": 0,
+        "pairs": 12,
+        "ms": {
+          "saving": -0.40085912230759035,
+          "ci95": [
+            -0.45744134628482813,
+            -0.32265752723118446
+          ]
+        },
+        "tokens": null,
+        "visibleTokens": {
+          "saving": 0.18584212208373285,
+          "ci95": [
+            -0.09131545338441893,
+            0.3312677510973405
+          ]
+        },
+        "commands": {
+          "saving": 0.038461538461538436,
+          "ci95": [
+            -0.09090909090909083,
+            0.1333333333333333
+          ]
+        },
+        "responseBytes": {
+          "saving": 0,
+          "ci95": [
+            0,
+            0
+          ]
+        },
+        "totalMs": {
+          "saving": -0.38653474713232683,
+          "ci95": [
+            -0.4364391367604268,
+            -0.3173277063799722
+          ]
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "key": "architecture-1/0/baseline",
+      "pair": "architecture-1/0",
+      "arm": "baseline",
+      "task": "architecture-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 57,
+      "totalMs": 15269,
+      "ms": 15027,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1350,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-1/0/assisted",
+      "pair": "architecture-1/0",
+      "arm": "assisted",
+      "task": "architecture-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 5,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 57,
+      "totalMs": 17338,
+      "ms": 17149,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2741,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-2/0/assisted",
+      "pair": "architecture-2/0",
+      "arm": "assisted",
+      "task": "architecture-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 6,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 75,
+      "totalMs": 20916,
+      "ms": 20608,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1494,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-2/0/baseline",
+      "pair": "architecture-2/0",
+      "arm": "baseline",
+      "task": "architecture-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 5,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 75,
+      "totalMs": 18636,
+      "ms": 18386,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1316,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-3/0/baseline",
+      "pair": "architecture-3/0",
+      "arm": "baseline",
+      "task": "architecture-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 45,
+      "totalMs": 15445,
+      "ms": 15229,
+      "status": "ok",
+      "correct": false,
+      "visibleTokens": 549,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-3/0/assisted",
+      "pair": "architecture-3/0",
+      "arm": "assisted",
+      "task": "architecture-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 45,
+      "totalMs": 8792,
+      "ms": 8597,
+      "status": "ok",
+      "correct": false,
+      "visibleTokens": 486,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-4/0/assisted",
+      "pair": "architecture-4/0",
+      "arm": "assisted",
+      "task": "architecture-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 72,
+      "totalMs": 12721,
+      "ms": 12316,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 758,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-4/0/baseline",
+      "pair": "architecture-4/0",
+      "arm": "baseline",
+      "task": "architecture-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 72,
+      "totalMs": 11252,
+      "ms": 10797,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 712,
+      "archQueries": 0
+    },
+    {
+      "key": "impact-1/0/baseline",
+      "pair": "impact-1/0",
+      "arm": "baseline",
+      "task": "impact-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 45,
+      "totalMs": 10471,
+      "ms": 10114,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 926,
+      "archQueries": 0
+    },
+    {
+      "key": "impact-1/0/assisted",
+      "pair": "impact-1/0",
+      "arm": "assisted",
+      "task": "impact-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 3633,
+          "bytes": 408
+        }
+      ],
+      "responseBytes": 45,
+      "totalMs": 11983,
+      "ms": 11589,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 859,
+      "archQueries": 1
+    },
+    {
+      "key": "impact-2/0/assisted",
+      "pair": "impact-2/0",
+      "arm": "assisted",
+      "task": "impact-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 5,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": false,
+          "exit": 0,
+          "ok": true,
+          "ms": 3747,
+          "bytes": 1110
+        }
+      ],
+      "responseBytes": 44,
+      "totalMs": 21564,
+      "ms": 21235,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2691,
+      "archQueries": 1
+    },
+    {
+      "key": "impact-2/0/baseline",
+      "pair": "impact-2/0",
+      "arm": "baseline",
+      "task": "impact-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 6,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 44,
+      "totalMs": 18420,
+      "ms": 17987,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2498,
+      "archQueries": 0
+    },
+    {
+      "key": "impact-3/0/baseline",
+      "pair": "impact-3/0",
+      "arm": "baseline",
+      "task": "impact-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 45,
+      "totalMs": 9369,
+      "ms": 9069,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1471,
+      "archQueries": 0
+    },
+    {
+      "key": "impact-3/0/assisted",
+      "pair": "impact-3/0",
+      "arm": "assisted",
+      "task": "impact-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 6,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": false,
+          "exit": 0,
+          "ok": true,
+          "ms": 2420,
+          "bytes": 593
+        }
+      ],
+      "responseBytes": 45,
+      "totalMs": 25085,
+      "ms": 24707,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1764,
+      "archQueries": 1
+    },
+    {
+      "key": "impact-4/0/assisted",
+      "pair": "impact-4/0",
+      "arm": "assisted",
+      "task": "impact-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": false,
+          "exit": 0,
+          "ok": true,
+          "ms": 2401,
+          "bytes": 541
+        }
+      ],
+      "responseBytes": 45,
+      "totalMs": 17340,
+      "ms": 17009,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2404,
+      "archQueries": 1
+    },
+    {
+      "key": "impact-4/0/baseline",
+      "pair": "impact-4/0",
+      "arm": "baseline",
+      "task": "impact-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 45,
+      "totalMs": 12165,
+      "ms": 11775,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1407,
+      "archQueries": 0
+    },
+    {
+      "key": "diagnosis-1/0/baseline",
+      "pair": "diagnosis-1/0",
+      "arm": "baseline",
+      "task": "diagnosis-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 10,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 133,
+      "totalMs": 34938,
+      "ms": 34589,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 4172,
+      "archQueries": 0
+    },
+    {
+      "key": "diagnosis-1/0/assisted",
+      "pair": "diagnosis-1/0",
+      "arm": "assisted",
+      "task": "diagnosis-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2643,
+          "bytes": 711
+        }
+      ],
+      "responseBytes": 133,
+      "totalMs": 16684,
+      "ms": 16319,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 861,
+      "archQueries": 1
+    },
+    {
+      "key": "diagnosis-2/0/assisted",
+      "pair": "diagnosis-2/0",
+      "arm": "assisted",
+      "task": "diagnosis-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": false,
+          "exit": 0,
+          "ok": true,
+          "ms": 2836,
+          "bytes": 785
+        }
+      ],
+      "responseBytes": 135,
+      "totalMs": 15466,
+      "ms": 15116,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 764,
+      "archQueries": 1
+    },
+    {
+      "key": "diagnosis-2/0/baseline",
+      "pair": "diagnosis-2/0",
+      "arm": "baseline",
+      "task": "diagnosis-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 7,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 135,
+      "totalMs": 18542,
+      "ms": 18071,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2379,
+      "archQueries": 0
+    },
+    {
+      "key": "diagnosis-3/0/baseline",
+      "pair": "diagnosis-3/0",
+      "arm": "baseline",
+      "task": "diagnosis-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 155,
+      "totalMs": 18018,
+      "ms": 17732,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1951,
+      "archQueries": 0
+    },
+    {
+      "key": "diagnosis-3/0/assisted",
+      "pair": "diagnosis-3/0",
+      "arm": "assisted",
+      "task": "diagnosis-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": false,
+          "exit": 0,
+          "ok": true,
+          "ms": 2440,
+          "bytes": 977
+        }
+      ],
+      "responseBytes": 155,
+      "totalMs": 19002,
+      "ms": 18753,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1045,
+      "archQueries": 1
+    },
+    {
+      "key": "diagnosis-4/0/assisted",
+      "pair": "diagnosis-4/0",
+      "arm": "assisted",
+      "task": "diagnosis-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 8,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 131,
+      "totalMs": 24942,
+      "ms": 24733,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 4931,
+      "archQueries": 0
+    },
+    {
+      "key": "diagnosis-4/0/baseline",
+      "pair": "diagnosis-4/0",
+      "arm": "baseline",
+      "task": "diagnosis-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 5,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 131,
+      "totalMs": 21082,
+      "ms": 20829,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1255,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-1/0/baseline",
+      "pair": "feature-1/0",
+      "arm": "baseline",
+      "task": "feature-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1900,
+      "totalMs": 19535,
+      "ms": 18607,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1831,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-1/0/assisted",
+      "pair": "feature-1/0",
+      "arm": "assisted",
+      "task": "feature-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1439,
+      "totalMs": 18398,
+      "ms": 17670,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1110,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-2/0/assisted",
+      "pair": "feature-2/0",
+      "arm": "assisted",
+      "task": "feature-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1410,
+      "totalMs": 17452,
+      "ms": 16783,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2238,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-2/0/baseline",
+      "pair": "feature-2/0",
+      "arm": "baseline",
+      "task": "feature-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1860,
+      "totalMs": 19133,
+      "ms": 18586,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1832,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-3/0/baseline",
+      "pair": "feature-3/0",
+      "arm": "baseline",
+      "task": "feature-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1898,
+      "totalMs": 19222,
+      "ms": 18639,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1842,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-3/0/assisted",
+      "pair": "feature-3/0",
+      "arm": "assisted",
+      "task": "feature-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1800,
+      "totalMs": 22309,
+      "ms": 21693,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1857,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-4/0/assisted",
+      "pair": "feature-4/0",
+      "arm": "assisted",
+      "task": "feature-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1886,
+      "totalMs": 20098,
+      "ms": 19350,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1882,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-4/0/baseline",
+      "pair": "feature-4/0",
+      "arm": "baseline",
+      "task": "feature-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1908,
+      "totalMs": 23882,
+      "ms": 23242,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1976,
+      "archQueries": 0
+    },
+    {
+      "key": "review-1/0/baseline",
+      "pair": "review-1/0",
+      "arm": "baseline",
+      "task": "review-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 49,
+      "totalMs": 11427,
+      "ms": 11081,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 339,
+      "archQueries": 0
+    },
+    {
+      "key": "review-1/0/assisted",
+      "pair": "review-1/0",
+      "arm": "assisted",
+      "task": "review-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2745,
+          "bytes": 503
+        }
+      ],
+      "responseBytes": 49,
+      "totalMs": 14147,
+      "ms": 13888,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 436,
+      "archQueries": 1
+    },
+    {
+      "key": "review-2/0/assisted",
+      "pair": "review-2/0",
+      "arm": "assisted",
+      "task": "review-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2287,
+          "bytes": 491
+        }
+      ],
+      "responseBytes": 65,
+      "totalMs": 11021,
+      "ms": 10720,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 418,
+      "archQueries": 1
+    },
+    {
+      "key": "review-2/0/baseline",
+      "pair": "review-2/0",
+      "arm": "baseline",
+      "task": "review-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 65,
+      "totalMs": 8672,
+      "ms": 8326,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 833,
+      "archQueries": 0
+    },
+    {
+      "key": "review-3/0/baseline",
+      "pair": "review-3/0",
+      "arm": "baseline",
+      "task": "review-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 12,
+      "totalMs": 9536,
+      "ms": 9177,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 462,
+      "archQueries": 0
+    },
+    {
+      "key": "review-3/0/assisted",
+      "pair": "review-3/0",
+      "arm": "assisted",
+      "task": "review-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2562,
+          "bytes": 439
+        }
+      ],
+      "responseBytes": 12,
+      "totalMs": 13111,
+      "ms": 12681,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 399,
+      "archQueries": 1
+    },
+    {
+      "key": "review-4/0/assisted",
+      "pair": "review-4/0",
+      "arm": "assisted",
+      "task": "review-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2306,
+          "bytes": 439
+        }
+      ],
+      "responseBytes": 12,
+      "totalMs": 11648,
+      "ms": 11331,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 399,
+      "archQueries": 1
+    },
+    {
+      "key": "review-4/0/baseline",
+      "pair": "review-4/0",
+      "arm": "baseline",
+      "task": "review-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 12,
+      "totalMs": 8285,
+      "ms": 7991,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 766,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-1/1/assisted",
+      "pair": "architecture-1/1",
+      "arm": "assisted",
+      "task": "architecture-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 5,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 57,
+      "totalMs": 23304,
+      "ms": 22980,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1406,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-1/1/baseline",
+      "pair": "architecture-1/1",
+      "arm": "baseline",
+      "task": "architecture-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 6,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 57,
+      "totalMs": 20002,
+      "ms": 19702,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2450,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-2/1/baseline",
+      "pair": "architecture-2/1",
+      "arm": "baseline",
+      "task": "architecture-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 75,
+      "totalMs": 14771,
+      "ms": 14382,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2149,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-2/1/assisted",
+      "pair": "architecture-2/1",
+      "arm": "assisted",
+      "task": "architecture-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 5,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 75,
+      "totalMs": 20938,
+      "ms": 20657,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1546,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-3/1/assisted",
+      "pair": "architecture-3/1",
+      "arm": "assisted",
+      "task": "architecture-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 45,
+      "totalMs": 19216,
+      "ms": 18992,
+      "status": "ok",
+      "correct": false,
+      "visibleTokens": 595,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-3/1/baseline",
+      "pair": "architecture-3/1",
+      "arm": "baseline",
+      "task": "architecture-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 45,
+      "totalMs": 12471,
+      "ms": 12224,
+      "status": "ok",
+      "correct": false,
+      "visibleTokens": 512,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-4/1/baseline",
+      "pair": "architecture-4/1",
+      "arm": "baseline",
+      "task": "architecture-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 72,
+      "totalMs": 12064,
+      "ms": 11843,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 712,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-4/1/assisted",
+      "pair": "architecture-4/1",
+      "arm": "assisted",
+      "task": "architecture-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "dependencies",
+          "taskDefault": false,
+          "exit": 2,
+          "ok": false,
+          "ms": 2072,
+          "bytes": 30
+        }
+      ],
+      "responseBytes": 72,
+      "totalMs": 17706,
+      "ms": 17454,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 484,
+      "archQueries": 0
+    },
+    {
+      "key": "impact-1/1/assisted",
+      "pair": "impact-1/1",
+      "arm": "assisted",
+      "task": "impact-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 1,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2231,
+          "bytes": 408
+        }
+      ],
+      "responseBytes": 45,
+      "totalMs": 8440,
+      "ms": 8167,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 249,
+      "archQueries": 1
+    },
+    {
+      "key": "impact-1/1/baseline",
+      "pair": "impact-1/1",
+      "arm": "baseline",
+      "task": "impact-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 45,
+      "totalMs": 15377,
+      "ms": 15113,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1290,
+      "archQueries": 0
+    },
+    {
+      "key": "impact-2/1/baseline",
+      "pair": "impact-2/1",
+      "arm": "baseline",
+      "task": "impact-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 44,
+      "totalMs": 14648,
+      "ms": 14390,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 954,
+      "archQueries": 0
+    },
+    {
+      "key": "impact-2/1/assisted",
+      "pair": "impact-2/1",
+      "arm": "assisted",
+      "task": "impact-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 6,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": false,
+          "exit": 0,
+          "ok": true,
+          "ms": 2645,
+          "bytes": 1110
+        }
+      ],
+      "responseBytes": 44,
+      "totalMs": 23777,
+      "ms": 23460,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2820,
+      "archQueries": 1
+    },
+    {
+      "key": "impact-3/1/assisted",
+      "pair": "impact-3/1",
+      "arm": "assisted",
+      "task": "impact-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2858,
+          "bytes": 400
+        }
+      ],
+      "responseBytes": 45,
+      "totalMs": 15262,
+      "ms": 15033,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1209,
+      "archQueries": 1
+    },
+    {
+      "key": "impact-3/1/baseline",
+      "pair": "impact-3/1",
+      "arm": "baseline",
+      "task": "impact-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 45,
+      "totalMs": 17983,
+      "ms": 17767,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 3000,
+      "archQueries": 0
+    },
+    {
+      "key": "impact-4/1/baseline",
+      "pair": "impact-4/1",
+      "arm": "baseline",
+      "task": "impact-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 45,
+      "totalMs": 10335,
+      "ms": 10043,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1292,
+      "archQueries": 0
+    },
+    {
+      "key": "impact-4/1/assisted",
+      "pair": "impact-4/1",
+      "arm": "assisted",
+      "task": "impact-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": false,
+          "exit": 0,
+          "ok": true,
+          "ms": 2313,
+          "bytes": 541
+        }
+      ],
+      "responseBytes": 45,
+      "totalMs": 18207,
+      "ms": 17912,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1732,
+      "archQueries": 1
+    },
+    {
+      "key": "diagnosis-1/1/assisted",
+      "pair": "diagnosis-1/1",
+      "arm": "assisted",
+      "task": "diagnosis-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2138,
+          "bytes": 711
+        }
+      ],
+      "responseBytes": 133,
+      "totalMs": 16567,
+      "ms": 16219,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 677,
+      "archQueries": 1
+    },
+    {
+      "key": "diagnosis-1/1/baseline",
+      "pair": "diagnosis-1/1",
+      "arm": "baseline",
+      "task": "diagnosis-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 9,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 133,
+      "totalMs": 34731,
+      "ms": 34440,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 4794,
+      "archQueries": 0
+    },
+    {
+      "key": "diagnosis-2/1/baseline",
+      "pair": "diagnosis-2/1",
+      "arm": "baseline",
+      "task": "diagnosis-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 6,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 135,
+      "totalMs": 24474,
+      "ms": 24220,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1412,
+      "archQueries": 0
+    },
+    {
+      "key": "diagnosis-2/1/assisted",
+      "pair": "diagnosis-2/1",
+      "arm": "assisted",
+      "task": "diagnosis-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2436,
+          "bytes": 787
+        }
+      ],
+      "responseBytes": 135,
+      "totalMs": 14805,
+      "ms": 14624,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 491,
+      "archQueries": 1
+    },
+    {
+      "key": "diagnosis-3/1/assisted",
+      "pair": "diagnosis-3/1",
+      "arm": "assisted",
+      "task": "diagnosis-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": false,
+          "exit": 0,
+          "ok": true,
+          "ms": 2578,
+          "bytes": 377
+        }
+      ],
+      "responseBytes": 155,
+      "totalMs": 15912,
+      "ms": 15736,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 911,
+      "archQueries": 1
+    },
+    {
+      "key": "diagnosis-3/1/baseline",
+      "pair": "diagnosis-3/1",
+      "arm": "baseline",
+      "task": "diagnosis-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 155,
+      "totalMs": 15476,
+      "ms": 15325,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2289,
+      "archQueries": 0
+    },
+    {
+      "key": "diagnosis-4/1/baseline",
+      "pair": "diagnosis-4/1",
+      "arm": "baseline",
+      "task": "diagnosis-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 6,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 131,
+      "totalMs": 15120,
+      "ms": 14879,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1398,
+      "archQueries": 0
+    },
+    {
+      "key": "diagnosis-4/1/assisted",
+      "pair": "diagnosis-4/1",
+      "arm": "assisted",
+      "task": "diagnosis-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 6,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 131,
+      "totalMs": 18367,
+      "ms": 18149,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 4079,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-1/1/assisted",
+      "pair": "feature-1/1",
+      "arm": "assisted",
+      "task": "feature-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1453,
+      "totalMs": 16004,
+      "ms": 15312,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1068,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-1/1/baseline",
+      "pair": "feature-1/1",
+      "arm": "baseline",
+      "task": "feature-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1453,
+      "totalMs": 17244,
+      "ms": 16661,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 3672,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-2/1/baseline",
+      "pair": "feature-2/1",
+      "arm": "baseline",
+      "task": "feature-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1399,
+      "totalMs": 17245,
+      "ms": 16682,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1011,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-2/1/assisted",
+      "pair": "feature-2/1",
+      "arm": "assisted",
+      "task": "feature-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1854,
+      "totalMs": 16145,
+      "ms": 15581,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2600,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-3/1/assisted",
+      "pair": "feature-3/1",
+      "arm": "assisted",
+      "task": "feature-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1427,
+      "totalMs": 10112,
+      "ms": 9600,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1399,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-3/1/baseline",
+      "pair": "feature-3/1",
+      "arm": "baseline",
+      "task": "feature-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1410,
+      "totalMs": 11170,
+      "ms": 10569,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1350,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-4/1/baseline",
+      "pair": "feature-4/1",
+      "arm": "baseline",
+      "task": "feature-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1893,
+      "totalMs": 18057,
+      "ms": 17438,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1834,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-4/1/assisted",
+      "pair": "feature-4/1",
+      "arm": "assisted",
+      "task": "feature-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1415,
+      "totalMs": 13616,
+      "ms": 12828,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2138,
+      "archQueries": 0
+    },
+    {
+      "key": "review-1/1/assisted",
+      "pair": "review-1/1",
+      "arm": "assisted",
+      "task": "review-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2718,
+          "bytes": 503
+        }
+      ],
+      "responseBytes": 49,
+      "totalMs": 9742,
+      "ms": 9476,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 436,
+      "archQueries": 1
+    },
+    {
+      "key": "review-1/1/baseline",
+      "pair": "review-1/1",
+      "arm": "baseline",
+      "task": "review-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 1,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 49,
+      "totalMs": 5474,
+      "ms": 5257,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 281,
+      "archQueries": 0
+    },
+    {
+      "key": "review-2/1/baseline",
+      "pair": "review-2/1",
+      "arm": "baseline",
+      "task": "review-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 65,
+      "totalMs": 7305,
+      "ms": 6998,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 528,
+      "archQueries": 0
+    },
+    {
+      "key": "review-2/1/assisted",
+      "pair": "review-2/1",
+      "arm": "assisted",
+      "task": "review-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2903,
+          "bytes": 491
+        }
+      ],
+      "responseBytes": 65,
+      "totalMs": 14287,
+      "ms": 13972,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 551,
+      "archQueries": 1
+    },
+    {
+      "key": "review-3/1/assisted",
+      "pair": "review-3/1",
+      "arm": "assisted",
+      "task": "review-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2704,
+          "bytes": 439
+        }
+      ],
+      "responseBytes": 12,
+      "totalMs": 11080,
+      "ms": 10767,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 399,
+      "archQueries": 1
+    },
+    {
+      "key": "review-3/1/baseline",
+      "pair": "review-3/1",
+      "arm": "baseline",
+      "task": "review-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 12,
+      "totalMs": 9535,
+      "ms": 9347,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 462,
+      "archQueries": 0
+    },
+    {
+      "key": "review-4/1/baseline",
+      "pair": "review-4/1",
+      "arm": "baseline",
+      "task": "review-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 12,
+      "totalMs": 8445,
+      "ms": 8086,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 497,
+      "archQueries": 0
+    },
+    {
+      "key": "review-4/1/assisted",
+      "pair": "review-4/1",
+      "arm": "assisted",
+      "task": "review-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2615,
+          "bytes": 439
+        }
+      ],
+      "responseBytes": 12,
+      "totalMs": 12093,
+      "ms": 11932,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 399,
+      "archQueries": 1
+    },
+    {
+      "key": "architecture-1/2/baseline",
+      "pair": "architecture-1/2",
+      "arm": "baseline",
+      "task": "architecture-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 5,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 57,
+      "totalMs": 18503,
+      "ms": 18313,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 3430,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-1/2/assisted",
+      "pair": "architecture-1/2",
+      "arm": "assisted",
+      "task": "architecture-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": false,
+          "exit": 0,
+          "ok": true,
+          "ms": 2475,
+          "bytes": 791
+        }
+      ],
+      "responseBytes": 57,
+      "totalMs": 11534,
+      "ms": 11269,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 509,
+      "archQueries": 1
+    },
+    {
+      "key": "architecture-2/2/assisted",
+      "pair": "architecture-2/2",
+      "arm": "assisted",
+      "task": "architecture-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 75,
+      "totalMs": 14372,
+      "ms": 14189,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1382,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-2/2/baseline",
+      "pair": "architecture-2/2",
+      "arm": "baseline",
+      "task": "architecture-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 75,
+      "totalMs": 15391,
+      "ms": 15081,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1022,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-3/2/baseline",
+      "pair": "architecture-3/2",
+      "arm": "baseline",
+      "task": "architecture-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 45,
+      "totalMs": 13145,
+      "ms": 12921,
+      "status": "ok",
+      "correct": false,
+      "visibleTokens": 547,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-3/2/assisted",
+      "pair": "architecture-3/2",
+      "arm": "assisted",
+      "task": "architecture-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 45,
+      "totalMs": 10495,
+      "ms": 10304,
+      "status": "ok",
+      "correct": false,
+      "visibleTokens": 558,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-4/2/assisted",
+      "pair": "architecture-4/2",
+      "arm": "assisted",
+      "task": "architecture-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "dependencies",
+          "taskDefault": false,
+          "exit": 2,
+          "ok": false,
+          "ms": 2842,
+          "bytes": 30
+        }
+      ],
+      "responseBytes": 72,
+      "totalMs": 18475,
+      "ms": 18237,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 767,
+      "archQueries": 0
+    },
+    {
+      "key": "architecture-4/2/baseline",
+      "pair": "architecture-4/2",
+      "arm": "baseline",
+      "task": "architecture-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 72,
+      "totalMs": 10879,
+      "ms": 10674,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 429,
+      "archQueries": 0
+    },
+    {
+      "key": "impact-1/2/baseline",
+      "pair": "impact-1/2",
+      "arm": "baseline",
+      "task": "impact-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 6,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 45,
+      "totalMs": 20973,
+      "ms": 20797,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2625,
+      "archQueries": 0
+    },
+    {
+      "key": "impact-1/2/assisted",
+      "pair": "impact-1/2",
+      "arm": "assisted",
+      "task": "impact-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": false,
+          "exit": 0,
+          "ok": true,
+          "ms": 2659,
+          "bytes": 652
+        }
+      ],
+      "responseBytes": 45,
+      "totalMs": 15454,
+      "ms": 15274,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1077,
+      "archQueries": 1
+    },
+    {
+      "key": "impact-2/2/assisted",
+      "pair": "impact-2/2",
+      "arm": "assisted",
+      "task": "impact-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2431,
+          "bytes": 347
+        }
+      ],
+      "responseBytes": 44,
+      "totalMs": 12806,
+      "ms": 12472,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 903,
+      "archQueries": 1
+    },
+    {
+      "key": "impact-2/2/baseline",
+      "pair": "impact-2/2",
+      "arm": "baseline",
+      "task": "impact-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 5,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 44,
+      "totalMs": 19305,
+      "ms": 18962,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 3166,
+      "archQueries": 0
+    },
+    {
+      "key": "impact-3/2/baseline",
+      "pair": "impact-3/2",
+      "arm": "baseline",
+      "task": "impact-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 45,
+      "totalMs": 12227,
+      "ms": 11618,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2733,
+      "archQueries": 0
+    },
+    {
+      "key": "impact-3/2/assisted",
+      "pair": "impact-3/2",
+      "arm": "assisted",
+      "task": "impact-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": false,
+          "exit": 0,
+          "ok": true,
+          "ms": 2385,
+          "bytes": 593
+        }
+      ],
+      "responseBytes": 45,
+      "totalMs": 13839,
+      "ms": 13615,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1773,
+      "archQueries": 1
+    },
+    {
+      "key": "impact-4/2/assisted",
+      "pair": "impact-4/2",
+      "arm": "assisted",
+      "task": "impact-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": false,
+          "exit": 0,
+          "ok": true,
+          "ms": 2298,
+          "bytes": 541
+        }
+      ],
+      "responseBytes": 45,
+      "totalMs": 15936,
+      "ms": 15689,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1768,
+      "archQueries": 1
+    },
+    {
+      "key": "impact-4/2/baseline",
+      "pair": "impact-4/2",
+      "arm": "baseline",
+      "task": "impact-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 45,
+      "totalMs": 10883,
+      "ms": 10631,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1408,
+      "archQueries": 0
+    },
+    {
+      "key": "diagnosis-1/2/baseline",
+      "pair": "diagnosis-1/2",
+      "arm": "baseline",
+      "task": "diagnosis-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 10,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 133,
+      "totalMs": 35672,
+      "ms": 35375,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 6096,
+      "archQueries": 0
+    },
+    {
+      "key": "diagnosis-1/2/assisted",
+      "pair": "diagnosis-1/2",
+      "arm": "assisted",
+      "task": "diagnosis-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2427,
+          "bytes": 711
+        }
+      ],
+      "responseBytes": 133,
+      "totalMs": 19451,
+      "ms": 18959,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 700,
+      "archQueries": 1
+    },
+    {
+      "key": "diagnosis-2/2/assisted",
+      "pair": "diagnosis-2/2",
+      "arm": "assisted",
+      "task": "diagnosis-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2465,
+          "bytes": 787
+        }
+      ],
+      "responseBytes": 135,
+      "totalMs": 14980,
+      "ms": 14714,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 809,
+      "archQueries": 1
+    },
+    {
+      "key": "diagnosis-2/2/baseline",
+      "pair": "diagnosis-2/2",
+      "arm": "baseline",
+      "task": "diagnosis-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 5,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 135,
+      "totalMs": 20229,
+      "ms": 19974,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2255,
+      "archQueries": 0
+    },
+    {
+      "key": "diagnosis-3/2/baseline",
+      "pair": "diagnosis-3/2",
+      "arm": "baseline",
+      "task": "diagnosis-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 5,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 155,
+      "totalMs": 17215,
+      "ms": 16652,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 2285,
+      "archQueries": 0
+    },
+    {
+      "key": "diagnosis-3/2/assisted",
+      "pair": "diagnosis-3/2",
+      "arm": "assisted",
+      "task": "diagnosis-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2383,
+          "bytes": 967
+        }
+      ],
+      "responseBytes": 155,
+      "totalMs": 14895,
+      "ms": 14736,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1044,
+      "archQueries": 1
+    },
+    {
+      "key": "diagnosis-4/2/assisted",
+      "pair": "diagnosis-4/2",
+      "arm": "assisted",
+      "task": "diagnosis-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 6,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 147,
+      "totalMs": 14149,
+      "ms": 13723,
+      "status": "ok",
+      "correct": false,
+      "visibleTokens": 3439,
+      "archQueries": 0
+    },
+    {
+      "key": "diagnosis-4/2/baseline",
+      "pair": "diagnosis-4/2",
+      "arm": "baseline",
+      "task": "diagnosis-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 6,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 131,
+      "totalMs": 17723,
+      "ms": 17543,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1417,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-1/2/baseline",
+      "pair": "feature-1/2",
+      "arm": "baseline",
+      "task": "feature-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1892,
+      "totalMs": 22369,
+      "ms": 21599,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1964,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-1/2/assisted",
+      "pair": "feature-1/2",
+      "arm": "assisted",
+      "task": "feature-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1430,
+      "totalMs": 15721,
+      "ms": 15128,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1062,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-2/2/assisted",
+      "pair": "feature-2/2",
+      "arm": "assisted",
+      "task": "feature-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1414,
+      "totalMs": 14402,
+      "ms": 13535,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1495,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-2/2/baseline",
+      "pair": "feature-2/2",
+      "arm": "baseline",
+      "task": "feature-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1416,
+      "totalMs": 16835,
+      "ms": 16043,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 3674,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-3/2/baseline",
+      "pair": "feature-3/2",
+      "arm": "baseline",
+      "task": "feature-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1461,
+      "totalMs": 17114,
+      "ms": 16582,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 3687,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-3/2/assisted",
+      "pair": "feature-3/2",
+      "arm": "assisted",
+      "task": "feature-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1441,
+      "totalMs": 10852,
+      "ms": 10380,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 4095,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-4/2/assisted",
+      "pair": "feature-4/2",
+      "arm": "assisted",
+      "task": "feature-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 3,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1919,
+      "totalMs": 22746,
+      "ms": 22230,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1272,
+      "archQueries": 0
+    },
+    {
+      "key": "feature-4/2/baseline",
+      "pair": "feature-4/2",
+      "arm": "baseline",
+      "task": "feature-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 1405,
+      "totalMs": 16448,
+      "ms": 15621,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 1011,
+      "archQueries": 0
+    },
+    {
+      "key": "review-1/2/baseline",
+      "pair": "review-1/2",
+      "arm": "baseline",
+      "task": "review-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 49,
+      "totalMs": 8287,
+      "ms": 7914,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 371,
+      "archQueries": 0
+    },
+    {
+      "key": "review-1/2/assisted",
+      "pair": "review-1/2",
+      "arm": "assisted",
+      "task": "review-1",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2354,
+          "bytes": 503
+        }
+      ],
+      "responseBytes": 49,
+      "totalMs": 11511,
+      "ms": 11084,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 436,
+      "archQueries": 1
+    },
+    {
+      "key": "review-2/2/assisted",
+      "pair": "review-2/2",
+      "arm": "assisted",
+      "task": "review-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2845,
+          "bytes": 491
+        }
+      ],
+      "responseBytes": 65,
+      "totalMs": 10271,
+      "ms": 10107,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 418,
+      "archQueries": 1
+    },
+    {
+      "key": "review-2/2/baseline",
+      "pair": "review-2/2",
+      "arm": "baseline",
+      "task": "review-2",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 4,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 65,
+      "totalMs": 9194,
+      "ms": 8949,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 787,
+      "archQueries": 0
+    },
+    {
+      "key": "review-3/2/baseline",
+      "pair": "review-3/2",
+      "arm": "baseline",
+      "task": "review-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 12,
+      "totalMs": 7450,
+      "ms": 7231,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 470,
+      "archQueries": 0
+    },
+    {
+      "key": "review-3/2/assisted",
+      "pair": "review-3/2",
+      "arm": "assisted",
+      "task": "review-3",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": true,
+          "exit": 0,
+          "ok": true,
+          "ms": 2529,
+          "bytes": 439
+        }
+      ],
+      "responseBytes": 12,
+      "totalMs": 9939,
+      "ms": 9719,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 399,
+      "archQueries": 1
+    },
+    {
+      "key": "review-4/2/assisted",
+      "pair": "review-4/2",
+      "arm": "assisted",
+      "task": "review-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [
+        {
+          "command": "brief",
+          "taskDefault": false,
+          "exit": 0,
+          "ok": true,
+          "ms": 2395,
+          "bytes": 439
+        }
+      ],
+      "responseBytes": 12,
+      "totalMs": 11850,
+      "ms": 11617,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 405,
+      "archQueries": 1
+    },
+    {
+      "key": "review-4/2/baseline",
+      "pair": "review-4/2",
+      "arm": "baseline",
+      "task": "review-4",
+      "revision": "efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c86f1",
+      "commands": 2,
+      "tokens": null,
+      "tools": [],
+      "responseBytes": 12,
+      "totalMs": 7866,
+      "ms": 7650,
+      "status": "ok",
+      "correct": true,
+      "visibleTokens": 462,
+      "archQueries": 0
+    }
+  ]
+}

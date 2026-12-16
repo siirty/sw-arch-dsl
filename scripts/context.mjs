@@ -1,5 +1,6 @@
 import { attachOwners } from "../examples/forgeos/owners.mjs";
-import { getEncoding } from "js-tiktoken";
+import { createRequire } from "node:module";
+const require = createRequire(import.meta.url);
 import { parseArgs } from "node:util";
 import { resolve, dirname } from "node:path";
 import { readFileSync } from "node:fs";
@@ -8,7 +9,11 @@ import { discoverRust } from "./rust-index.mjs";
 import { knowledge } from "./knowledge.mjs";
 let tokenizer;
 export const countTokens = (text) =>
-  (tokenizer ??= getEncoding("o200k_base")).encode(text, [], []).length;
+  (tokenizer ??= require("js-tiktoken").getEncoding("o200k_base")).encode(
+    text,
+    [],
+    [],
+  ).length;
 export function loadProject(opts) {
   const root = resolve(opts.project ?? ".");
   const { report, inventory } = loadReport(
@@ -39,20 +44,26 @@ export function query(
   target,
   depth = 1,
 ) {
-  const id = target.replace(/^@/, "");
+  const packageMatches = report.packages.filter(
+    (p) => p.name === target || p.manifest === target,
+  );
+  const pkg = packageMatches.length === 1 ? packageMatches[0] : undefined;
+  const componentAlias =
+    pkg && report.components.find((c) => c.manifest === pkg.manifest);
+  const id = componentAlias?.id ?? target.replace(/^@/, "");
   const req = requirements.find((r) => r.id === id);
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
   const component = report.components.find((c) => c.id === id);
   const files = graph.nodes.filter((n) => n.file === id);
   const exact = byId.get(id);
   const symbols = exact ? [exact] : graph.nodes.filter((n) => n.name === id);
-  if (!component && !req && !files.length && symbols.length > 1)
+  if (!pkg && !component && !req && !files.length && symbols.length > 1)
     throw Error(
       "Ambiguous name. Use one of " + symbols.map((n) => n.id).join(", "),
     );
-  if (!component && !req && !files.length && !symbols.length)
+  if (!pkg && !component && !req && !files.length && !symbols.length)
     throw Error("Unknown target " + id);
-  const scope = component || req ? [] : files.length ? files : symbols;
+  const scope = pkg || component || req ? [] : files.length ? files : symbols;
   const components = report.components.filter(
     (c) =>
       c === component ||
@@ -61,6 +72,7 @@ export function query(
   );
   const owningPackages = report.packages.filter(
     (p) =>
+      p === pkg ||
       components.some((c) => c.manifest === p.manifest) ||
       scope.some((n) => n.file.startsWith(dirname(p.manifest) + "/")),
   );
@@ -96,6 +108,19 @@ export function query(
     })),
   };
   const items = [];
+  if (pkg && mode === "dependencies") {
+    const names = new Map(report.packages.map((p) => [p.manifest, p.name]));
+    for (const dep of pkg.dependencies)
+      items.push({
+        kind: "package",
+        name: names.get(dep.to),
+        dependencyKind: dep.kind,
+        from: pkg.manifest,
+        to: dep.to,
+        optional: dep.optional,
+        target: dep.target,
+      });
+  }
   const describe = (n) => ({
     kind: n.test ? "test" : n.kind,
     id: n.id,
@@ -164,7 +189,7 @@ export function query(
       }
     }
 
-    if (!reverse)
+    if (!reverse && !(pkg && mode === "dependencies"))
       for (const pkg of owningPackages)
         for (const dep of pkg.dependencies)
           items.push({
