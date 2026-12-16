@@ -1,0 +1,14 @@
+{
+  "id": "launch-replay",
+  "title": "Reuse a launch ID on reconnect",
+  "author": "swarch example",
+  "lesson": "Retry the same form after a disconnect. A fresh request ID can start a second operation. Reject reuse with a changed app or arguments.",
+  "symbols": ["crates/forgeos-runtime/src/api.rs::function:already_submitted", "crates/forgeos-shell/src/main.rs::function:run", "crates/forgeos-runtime/src/operations.rs::function:request"],
+  "requirements": ["RUN-011"],
+  "interface": "already_submitted(db, id, app, request)",
+  "example": "Replay the converter launch with the original UUID and 100 cm to m arguments.",
+  "tests": "cargo test -p forgeos-runtime --test converter_slice shell_form_replay_reopens_one_run_after_disconnect",
+  "constraints": "Rust, SQLite, ForgeOS operation IDs. Review the project license before reuse.",
+  "applicable": "Duplicate submissions and reconnects in local launch clients",
+  "limits": "Matching an operation ID does not guarantee that the operation completed."
+}
