@@ -5,7 +5,7 @@ ForgeOS baseline is efcae7d6227a360806e6492ec706ab1481e01318f0d90ba86c39bfe3004c
 | Phase | Acceptance evidence required | State |
 |---|---|---|
 | 0 Benchmark | 20 paired tasks across five categories, three repeats, isolated snapshots, hidden checks, retained failures, uncertainty, costs and independent agent runs | Harness tested, agent trials outstanding |
-| 1 Discovery | Cargo inventory, source spans, modules, types, traits, implementations, resolved calls with unknowns, conditional compilation, incremental reuse and moves | Pending |
+| 1 Discovery | Cargo inventory, source spans, modules, types, traits, implementations, resolved calls with unknowns, conditional compilation, incremental reuse and moves | Tested on 144 files, 130 with semantic matches. See [Rust discovery](rust-discovery.md). |
 | 2 Context | Symbol, path and requirement queries, callers, dependencies, constraints, tests, bounded deterministic JSON and text with explicit omissions | Pending |
 | 3 Behavior | Branches, state, async interactions and source mappings for replay, install, recovery and permissions, distinct from observations | Pending |
 | 4 Verification | All approved requirements, separate proposals, revisioned test results and missing, stale, failed and indeterminate states | Pending |

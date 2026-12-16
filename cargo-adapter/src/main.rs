@@ -1,4 +1,5 @@
 //! Offline inventory of local path dependencies. Never build the subject project.
+mod syntax;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
@@ -77,7 +78,12 @@ fn discover(root: &Path, manifests: Vec<PathBuf>) -> Result<Value> {
 }
 
 fn main() -> Result<()> {
-    let mut args = env::args().skip(1);
+    let mut args = env::args().skip(1).peekable();
+    match args.peek().map(String::as_str) {
+        Some("--syntax") => return syntax::batch(),
+        Some("--scip") => return syntax::scip(&args.nth(1).ok_or("missing SCIP file")?),
+        _ => {}
+    }
     let root = PathBuf::from(args.next().ok_or("expected project root")?).canonicalize()?;
     let mut manifests = vec![root.join("Cargo.toml")];
     manifests.extend(args.map(|p| root.join(p)));
