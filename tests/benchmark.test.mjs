@@ -112,25 +112,28 @@ test("failed setup closes a trial and an absent pair makes the report incomplete
   assert.equal(rows[0].visibleTokens, null);
 });
 
-test("published ForgeOS results match all scheduled pairs and aggregate metrics", async () => {
-  const { readFileSync } = await import("node:fs");
-  const { rows, summary } = JSON.parse(
-    readFileSync(new URL("../benchmark/results/forgeos.json", import.meta.url)),
-  );
-  const { categories, complete, missing, ...metrics } = summary;
-  assert.equal(complete, true);
-  assert.deepEqual(missing, []);
-  assert.deepEqual(
-    rows.map((r) => r.key),
-    schedule().map((t) => t.key),
-  );
-  assert.deepEqual(metrics, summarize(rows));
-  for (const [category, report] of Object.entries(categories))
-    assert.deepEqual(
-      report,
-      summarize(rows.filter((r) => r.task.startsWith(category + "-"))),
+for (const run of ["initial", "forgeos"])
+  test(`published ${run} results match all scheduled pairs and aggregate metrics`, async () => {
+    const { readFileSync } = await import("node:fs");
+    const { rows, summary } = JSON.parse(
+      readFileSync(
+        new URL(`../benchmark/results/${run}.json`, import.meta.url),
+      ),
     );
-});
+    const { categories, complete, missing, ...metrics } = summary;
+    assert.equal(complete, true);
+    assert.deepEqual(missing, []);
+    assert.deepEqual(
+      rows.map((r) => r.key),
+      schedule().map((t) => t.key),
+    );
+    assert.deepEqual(metrics, summarize(rows));
+    for (const [category, report] of Object.entries(categories))
+      assert.deepEqual(
+        report,
+        summarize(rows.filter((r) => r.task.startsWith(category + "-"))),
+      );
+  });
 
 test(
   "pathless ripgrep searches the checkout and broad reads preserve a prefix",

@@ -37,3 +37,5 @@ node benchmark/session.mjs "$RESULTS" report > "$RESULTS/report.json"
 Check for 60 attempts per arm and zero unpaired trials. Keep the directory private. It contains project excerpts and answers. The visibleTokens field counts each recorded prompt, query string, reply and submission once using o200k_base. It excludes host instructions, wrapper syntax, protocol overhead, hidden reasoning, cache behavior and repeated model context. Provider usage remains null.
 
 Report mode exits with status 2 when IDs are missing. The summary distinguishes schedule completeness from successful grading. Setup, reader infrastructure and grading errors count as failed attempts. See [the recorded ForgeOS run](results/forgeos.md).
+
+On a Linux host with Bubblewrap and ripgrep, run `SWARCH_TEST_READER=1 node --test tests/benchmark.test.mjs` to exercise pathless search and oversized output. Commands read from the project with stdin disabled. Large outputs are capped, so use narrow queries.

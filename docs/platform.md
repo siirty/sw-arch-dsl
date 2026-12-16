@@ -19,8 +19,10 @@ Measure at baseline, after context, after review and at integration. Report inve
 
 ## Measured limits
 
-The [integrated comparison](../benchmark/results/forgeos.md) found 9.4% lower investigation time and 16.2% fewer queries on matched correct pairs. Both missed their targets. Accuracy was 57/60 versus 58/60. One ambiguous task accounts for all errors. Provider usage, ongoing maintenance and separate context and review checkpoints remain unmeasured.
+The [integrated comparison](../benchmark/results/forgeos.md) found 8.7% lower investigation time and 17.1% fewer queries on matched correct pairs. Both missed their targets. Accuracy was 57/60 baseline versus 56/60 assisted. One ambiguous task accounts for six of seven errors. Observable transcript size fell 6.7%. Provider usage, ongoing maintenance and separate context and review checkpoints remain unmeasured.
 
 Changing a comment in forgeos-runtime/src/access.rs reused 143 of 144 Rust files and took 1.08 seconds for syntax indexing with a prior snapshot. An unchanged semantic read took 1.59 seconds. These are individual local observations. Changed-source semantic analysis still invalidates the project index.
 
 Implementation history covers the [benchmark](https://github.com/siirty/sw-arch-dsl/pull/54), [discovery](https://github.com/siirty/sw-arch-dsl/pull/55), [context](https://github.com/siirty/sw-arch-dsl/pull/56), [behavior, verification and review](https://github.com/siirty/sw-arch-dsl/pull/57), [explorer](https://github.com/siirty/sw-arch-dsl/pull/58), [lessons](https://github.com/siirty/sw-arch-dsl/pull/59) and [shell](https://github.com/siirty/forge-os/pull/139).
+
+The merged ForgeOS tree at 7f74ff1 exported a seven-file comparison against its first parent, with four flows and 101 requirements. The shell rejected anonymous access and rendered the snapshot and requirement search after owner login. No production host was changed.
