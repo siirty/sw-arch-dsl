@@ -59,9 +59,13 @@ function layoutItems(items, links) {
       let bottom = -Infinity;
       for (const other of placed) {
         const position = centers.get(other.id);
+        // Compare against the same boundary we assign. Subtracting the
+        // centers can round a just-cleared rectangle back into collision.
+        const clearance = (item.height + other.height) / 2 + GAP;
+        const below = position.y + clearance;
         if (Math.abs(at.x - position.x) >= (item.width + other.width) / 2 + GAP ||
-            Math.abs(at.y - position.y) >= (item.height + other.height) / 2 + GAP) continue;
-        bottom = Math.max(bottom, position.y + (item.height + other.height) / 2 + GAP);
+            at.y <= position.y - clearance || at.y >= below) continue;
+        bottom = Math.max(bottom, below);
       }
       if (bottom === -Infinity) break;
       at.y = bottom;

@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { layoutGraph } from "../viewer/layout.mjs";
 
 const node = (id, parent) => ({ entity: { id }, ...(parent ? { parent } : {}) });
@@ -61,4 +62,27 @@ test("a saved drag cannot leave sibling groups overlapping", () => {
   assert.equal(intersects(after.boundaries.get("a"), after.boundaries.get("b")), false);
   const childA = after.positions.get("a1"), childB = after.positions.get("b1");
   assert.ok(childA.x > after.boundaries.get("a").x && childB.x > after.boundaries.get("b").x);
+});
+
+test("near-touching expanded groups finish layout with disjoint boundaries", () => {
+  const graph = {
+    nodes: [node("a"), node("a0", "a"), node("a1", "a"), node("a2", "a"),
+      node("b"), node("b0", "b"), node("b1", "b"), node("b2", "b"), node("c"), node("c0", "c")],
+    edges: [edge("b", "a")],
+  };
+  // A synchronous collision loop blocks the test runner's own timeout.
+  const layout = import.meta.resolve("../viewer/layout.mjs");
+  const script = `
+    import { layoutGraph } from ${JSON.stringify(layout)};
+    const { boundaries } = layoutGraph(JSON.parse(process.argv[1]));
+    process.stdout.write(JSON.stringify([...boundaries.values()]));
+  `;
+  const boxes = JSON.parse(execFileSync(process.execPath,
+    ["--input-type=module", "--eval", script, JSON.stringify(graph)],
+    { timeout: 3000, encoding: "utf8" }));
+  assert.equal(boxes.length, 3);
+  for (const [i, box] of boxes.entries()) {
+    assert.ok([box.x, box.y, box.width, box.height].every(Number.isFinite));
+    for (const other of boxes.slice(0, i)) assert.equal(intersects(box, other), false);
+  }
 });
